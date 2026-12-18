@@ -99,7 +99,7 @@ begin
   ) values (
     p_carrito_id, v_carrito.restaurante_id, coalesce(p_cliente_id, v_carrito.cliente_id), v_total,
     greatest(coalesce(p_dinero_recibido, v_total), 0), greatest(coalesce(p_cambio_dado, 0), 0),
-    case when v_tipo.mesa_id is not null then 'MESA' else 'DOMICILIO' end,
+    (case when v_tipo.mesa_id is not null then 'MESA' else 'DOMICILIO' end)::public.tipo_pedido_enum,
     coalesce(nullif(p_metodo_pago, ''), 'efectivo'),
     now()
   )
