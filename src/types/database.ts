@@ -108,3 +108,39 @@ export type UsuarioRestaurante = {
   rol_local: string | null;
   activo: boolean;
 };
+
+export type RolLocal = 'admin' | 'cajero';
+
+export type RestauranteConRol = Restaurante & {
+  rol: RolLocal;
+};
+
+export type CajaSesion = {
+  id: number;
+  restaurante_id: number;
+  estado: 'abierta' | 'cerrada';
+  abierta_por: string;
+  abierta_por_email: string | null;
+  abierta_en: string;
+  monto_inicial: number;
+  notas_apertura: string | null;
+  cerrada_por: string | null;
+  cerrada_por_email: string | null;
+  cerrada_en: string | null;
+  num_ventas: number | null;
+  total_ventas: number | null;
+  total_efectivo: number | null;
+  totales_por_metodo: Record<string, number> | null;
+  efectivo_esperado: number | null;
+  efectivo_contado: number | null;
+  diferencia: number | null;
+  notas_cierre: string | null;
+};
+
+export type ResumenCaja = {
+  num_ventas: number;
+  total_ventas: number;
+  total_efectivo: number;
+  totales_por_metodo: Record<string, number>;
+  efectivo_esperado: number;
+};

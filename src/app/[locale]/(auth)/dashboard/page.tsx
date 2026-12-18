@@ -1,18 +1,14 @@
-import { AppSidebar } from '@/components/app-sidebar';
-import { DashboardHeader } from '@/components/dashboard-header';
+import { CajaEstadoBanner } from '@/components/CajaEstadoBanner';
 import { DashboardContent } from '@/components/DashboardContent';
-import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
-import {
-  SidebarInset,
-  SidebarProvider,
-} from '@/components/ui/sidebar';
-import { RestaurantProvider } from '@/contexts/RestaurantContext';
+import { DashboardShell } from '@/components/DashboardShell';
+import { SinAccesoLocal } from '@/components/SinAccesoLocal';
+import { getCajaAbierta } from '@/services/caja.service';
+import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import {
   getDomiciliosConCarritoActivo,
   getDomiciliosConRelaciones,
-  getMesas,
+  getMesasByRestaurante,
   getMesasConCarritoActivo,
-  getRestaurantes,
 } from '@/services/restaurante.service';
 
 export default async function Page({
@@ -20,43 +16,33 @@ export default async function Page({
 }: {
   searchParams: Promise<{ restauranteId?: string }>;
 }) {
-  const resolvedSearchParams = await searchParams;
+  const { restauranteId } = await searchParams;
+  const { restaurantes, seleccionado } = await resolverLocalSeleccionado(restauranteId);
 
-  // Determinar qué restaurante usar: el de la URL o el primero por defecto
-  const restauranteIdFromUrl = resolvedSearchParams?.restauranteId
-    ? Number.parseInt(resolvedSearchParams.restauranteId, 10)
-    : null;
+  if (!seleccionado) {
+    return <SinAccesoLocal email={await getEmailActual()} />;
+  }
 
-  // Lanzar todas las queries en paralelo usando el restauranteId de la URL directamente
-  const [mesas, restaurantes, domicilios, mesasConCarrito, domiciliosConCarrito] = await Promise.all([
-    getMesas(),
-    getRestaurantes(),
-    restauranteIdFromUrl ? getDomiciliosConRelaciones(restauranteIdFromUrl) : Promise.resolve([]),
-    restauranteIdFromUrl ? getMesasConCarritoActivo(restauranteIdFromUrl) : Promise.resolve([]),
-    restauranteIdFromUrl ? getDomiciliosConCarritoActivo(restauranteIdFromUrl) : Promise.resolve([]),
+  // Solo se cargan datos del local elegido, y solo si el usuario tiene acceso a él
+  const [mesas, domicilios, mesasConCarrito, domiciliosConCarrito, caja] = await Promise.all([
+    getMesasByRestaurante(seleccionado.id),
+    getDomiciliosConRelaciones(seleccionado.id),
+    getMesasConCarritoActivo(seleccionado.id),
+    getDomiciliosConCarritoActivo(seleccionado.id),
+    getCajaAbierta(seleccionado.id),
   ]);
 
-  const restauranteSeleccionado = restauranteIdFromUrl
-    ? restaurantes.find(r => r.id === restauranteIdFromUrl) || restaurantes[0]
-    : restaurantes[0];
-
-  const restauranteDefault = restaurantes.length > 0 ? restauranteSeleccionado : undefined;
-
   return (
-    <RestaurantProvider defaultRestaurant={restauranteDefault}>
-      <RestaurantUrlSync restaurantes={restaurantes} />
-      <SidebarProvider defaultOpen={false}>
-        <AppSidebar restaurantes={restaurantes} />
-        <SidebarInset>
-          <DashboardHeader />
-          <DashboardContent
-            todasLasMesas={mesas}
-            todosLosDomicilios={domicilios}
-            mesasConCarrito={mesasConCarrito}
-            domiciliosConCarrito={domiciliosConCarrito}
-          />
-        </SidebarInset>
-      </SidebarProvider>
-    </RestaurantProvider>
+    <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="mesas">
+      <div className="px-6 pt-6">
+        <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} />
+      </div>
+      <DashboardContent
+        todasLasMesas={mesas}
+        todosLosDomicilios={domicilios}
+        mesasConCarrito={mesasConCarrito}
+        domiciliosConCarrito={domiciliosConCarrito}
+      />
+    </DashboardShell>
   );
 }

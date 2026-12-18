@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { tieneAccesoRestaurante } from '@/services/acceso.service';
+import { getCajaAbierta } from '@/services/caja.service';
 import { crearVenta } from '@/services/venta.service';
 
 export async function POST(request: NextRequest) {
@@ -26,6 +28,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: 'Faltan campos requeridos' },
         { status: 400 },
+      );
+    }
+
+    if (!(await tieneAccesoRestaurante(Number(restauranteId)))) {
+      return NextResponse.json(
+        { success: false, error: 'No tienes acceso a este local' },
+        { status: 403 },
+      );
+    }
+
+    if (!(await getCajaAbierta(Number(restauranteId)))) {
+      return NextResponse.json(
+        { success: false, error: 'La caja de este local está cerrada. Ábrela antes de cobrar.' },
+        { status: 409 },
       );
     }
 

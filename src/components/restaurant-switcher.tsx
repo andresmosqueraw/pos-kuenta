@@ -28,9 +28,9 @@ export function RestaurantSwitcher({
   const handleSelectRestaurant = (restaurante: Restaurante) => {
     setSelectedRestaurant(restaurante);
 
-    // Actualizar la URL con el restauranteId si estamos en el dashboard
+    // Actualizar la URL con el restauranteId, quedándonos en la misma sección del dashboard
     if (pathname?.includes('/dashboard')) {
-      const newUrl = `/dashboard?restauranteId=${restaurante.id}`;
+      const newUrl = `${pathname}?restauranteId=${restaurante.id}`;
       router.push(newUrl);
       router.refresh();
     }
@@ -49,7 +49,7 @@ export function RestaurantSwitcher({
                 <Store className="size-4" />
               </div>
               <div className="flex flex-col gap-0.5 leading-none">
-                <span className="font-medium">Restaurante</span>
+                <span className="font-medium">Local</span>
                 <span className="text-xs">
                   {selectedRestaurant?.nombre || 'Seleccionar'}
                 </span>
@@ -64,7 +64,7 @@ export function RestaurantSwitcher({
             {restaurantes.length === 0
               ? (
                   <DropdownMenuItem disabled>
-                    No hay restaurantes
+                    No tienes locales asignados
                   </DropdownMenuItem>
                 )
               : (

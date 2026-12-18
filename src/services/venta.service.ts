@@ -1,4 +1,5 @@
 import { createClient } from '@/libs/supabase/server';
+import { mensajeErrorCaja } from '@/services/caja.service';
 
 export type CrearVentaData = {
   carritoId: number;
@@ -70,6 +71,9 @@ export async function crearVenta(data: CrearVentaData) {
 
       if (errorVenta || !ventaNueva) {
         console.error('❌ [crearVenta] Error insertando venta:', errorVenta);
+        if (errorVenta?.message?.startsWith('CAJA_CERRADA')) {
+          throw new Error(mensajeErrorCaja(errorVenta.message));
+        }
         throw new Error('Error al crear la venta');
       }
 
