@@ -1,24 +1,29 @@
-import type { NextFetchEvent, NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { detectBot } from '@arcjet/next';
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse } from 'next/server';
 import arcjet from '@/libs/Arcjet';
+import { updateSession } from '@/libs/supabase/middleware';
 import { routing } from './libs/I18nRouting';
 
 const handleI18nRouting = createMiddleware(routing);
 
-const isProtectedRoute = createRouteMatcher([
-  '/dashboard(.*)',
-  '/:locale/dashboard(.*)',
-]);
+const localePattern = `(?:/(?:${routing.locales.join('|')}))?`;
+const protectedRoute = new RegExp(`^${localePattern}/(?:dashboard|pos)(?:/|$)`);
+const authPage = new RegExp(`^${localePattern}/(?:sign-in|sign-up)(?:/|$)`);
+// API routes that must work without a session (auth callback from the email link)
+const publicApiRoute = /^\/api\/auth\//;
 
-const isAuthPage = createRouteMatcher([
-  '/sign-in(.*)',
-  '/:locale/sign-in(.*)',
-  '/sign-up(.*)',
-  '/:locale/sign-up(.*)',
-]);
+function getLocalePrefix(pathname: string) {
+  const match = pathname.match(new RegExp(`^/(${routing.locales.join('|')})(?:/|$)`));
+  return match ? `/${match[1]}` : '';
+}
+
+// Keep refreshed session cookies when we answer with a different response
+function withCookies(target: NextResponse, source: NextResponse) {
+  source.cookies.getAll().forEach(cookie => target.cookies.set(cookie));
+  return target;
+}
 
 // Improve security with Arcjet
 const aj = arcjet.withRule(
@@ -34,13 +39,18 @@ const aj = arcjet.withRule(
   }),
 );
 
-export default async function proxy(
-  request: NextRequest,
-  event: NextFetchEvent,
-) {
-  // Skip proxy processing for API routes
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.next();
+export default async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // API routes: refresh the session and require a signed-in user
+  if (pathname.startsWith('/api/')) {
+    const { response, claims } = await updateSession(request, req => NextResponse.next({ request: req }));
+
+    if (!claims && !publicApiRoute.test(pathname)) {
+      return withCookies(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }), response);
+    }
+
+    return response;
   }
 
   // Verify the request with Arcjet
@@ -53,32 +63,25 @@ export default async function proxy(
     }
   }
 
-  // Clerk keyless mode doesn't work with i18n, this is why we need to run the middleware conditionally
-  if (
-    isAuthPage(request) || isProtectedRoute(request)
-  ) {
-    return clerkMiddleware(async (auth, req) => {
-      if (isProtectedRoute(req)) {
-        const locale = req.nextUrl.pathname.match(/(\/.*)\/dashboard/)?.at(1) ?? '';
+  const { response, claims } = await updateSession(request, handleI18nRouting);
+  const locale = getLocalePrefix(pathname);
 
-        const signInUrl = new URL(`${locale}/sign-in`, req.url);
-
-        await auth.protect({
-          unauthenticatedUrl: signInUrl.toString(),
-        });
-      }
-
-      return handleI18nRouting(req);
-    })(request, event);
+  if (!claims && protectedRoute.test(pathname)) {
+    const signInUrl = new URL(`${locale}/sign-in`, request.url);
+    signInUrl.searchParams.set('next', pathname);
+    return withCookies(NextResponse.redirect(signInUrl), response);
   }
 
-  return handleI18nRouting(request);
+  if (claims && authPage.test(pathname)) {
+    return withCookies(NextResponse.redirect(new URL(`${locale}/dashboard`, request.url)), response);
+  }
+
+  return response;
 }
 
 export const config = {
   // Match all pathnames except for
-  // - … if they start with `/api` (API routes)
   // - … if they start with `/_next`, `/_vercel` or `monitoring`
   // - … the ones containing a dot (e.g. `favicon.ico`)
-  matcher: '/((?!api|_next|_vercel|monitoring|.*\\..*).*)',
+  matcher: ['/api/:path*', '/((?!api|_next|_vercel|monitoring|.*\\..*).*)'],
 };

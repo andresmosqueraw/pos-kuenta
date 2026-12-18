@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { SignIn } from '@clerk/nextjs';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { AuthForm } from '@/components/AuthForm';
 import { getI18nPath } from '@/utils/Helpers';
 
 type ISignInPageProps = {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 };
 
 export async function generateMetadata(props: ISignInPageProps): Promise<Metadata> {
@@ -22,9 +23,15 @@ export async function generateMetadata(props: ISignInPageProps): Promise<Metadat
 
 export default async function SignInPage(props: ISignInPageProps) {
   const { locale } = await props.params;
+  const { next, error } = await props.searchParams;
   setRequestLocale(locale);
 
   return (
-    <SignIn path={getI18nPath('/sign-in', locale)} />
+    <AuthForm
+      mode="sign-in"
+      localePrefix={getI18nPath('', locale)}
+      next={next}
+      linkError={error === 'link'}
+    />
   );
 };

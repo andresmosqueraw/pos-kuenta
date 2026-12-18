@@ -3,9 +3,11 @@ import type { Restaurante } from '@/types/database';
 import * as React from 'react';
 import { RestaurantSwitcher } from '@/components/restaurant-switcher';
 import { SearchForm } from '@/components/search-form';
+import { SignOutButton } from '@/components/SignOutButton';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -64,6 +66,9 @@ export function AppSidebar({
           </SidebarGroup>
         ))}
       </SidebarContent>
+      <SidebarFooter>
+        <SignOutButton className="w-full justify-start" />
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

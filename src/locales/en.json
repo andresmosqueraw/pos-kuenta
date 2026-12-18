@@ -30,11 +30,32 @@
     "alternative_message": "Need advanced features? Multi-tenancy & Teams, Roles & Permissions, Shadcn UI, End-to-End Typesafety with oRPC, Stripe Payment, Light / Dark mode. Try <url></url>."
   },
   "UserProfile": {
-    "meta_title": "User Profile"
+    "meta_title": "User Profile",
+    "signed_in_as": "Signed in as"
   },
   "DashboardLayout": {
     "dashboard_link": "Dashboard",
     "user_profile_link": "Manage your account",
+    "sign_out": "Sign out"
+  },
+  "AuthForm": {
+    "sign_in_title": "Sign in",
+    "sign_in_description": "Enter your email and password to access your account.",
+    "sign_up_title": "Create an account",
+    "sign_up_description": "Enter your email and choose a password.",
+    "email": "Email address",
+    "password": "Password",
+    "sign_in_button": "Sign in",
+    "sign_up_button": "Create account",
+    "loading": "Please wait…",
+    "no_account": "Don't have an account?",
+    "have_account": "Already have an account?",
+    "sign_up_link": "Sign up",
+    "sign_in_link": "Sign in",
+    "invalid_credentials": "Invalid email or password.",
+    "link_error": "The link is invalid or has expired. Please try again.",
+    "check_email_title": "Check your email",
+    "check_email_description": "We sent a confirmation link to {email}. Open it to activate your account.",
     "sign_out": "Sign out"
   }
 }

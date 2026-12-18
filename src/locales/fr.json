@@ -30,11 +30,32 @@
     "alternative_message": "Besoin de fonctionnalités avancées ? Multi-tenant et équipes, rôles et permissions, Shadcn UI, typage de bout en bout avec oRPC, paiement Stripe, mode clair / sombre. Essayez <url></url>."
   },
   "UserProfile": {
-    "meta_title": "Profil de l'utilisateur"
+    "meta_title": "Profil de l'utilisateur",
+    "signed_in_as": "Connecté en tant que"
   },
   "DashboardLayout": {
     "dashboard_link": "Tableau de bord",
     "user_profile_link": "Gérer votre compte",
+    "sign_out": "Se déconnecter"
+  },
+  "AuthForm": {
+    "sign_in_title": "Se connecter",
+    "sign_in_description": "Saisissez votre e-mail et votre mot de passe pour accéder à votre compte.",
+    "sign_up_title": "Créer un compte",
+    "sign_up_description": "Saisissez votre e-mail et choisissez un mot de passe.",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "sign_in_button": "Se connecter",
+    "sign_up_button": "Créer un compte",
+    "loading": "Veuillez patienter…",
+    "no_account": "Vous n'avez pas de compte ?",
+    "have_account": "Vous avez déjà un compte ?",
+    "sign_up_link": "S'inscrire",
+    "sign_in_link": "Se connecter",
+    "invalid_credentials": "E-mail ou mot de passe incorrect.",
+    "link_error": "Le lien est invalide ou a expiré. Veuillez réessayer.",
+    "check_email_title": "Vérifiez votre e-mail",
+    "check_email_description": "Nous avons envoyé un lien de confirmation à {email}. Ouvrez-le pour activer votre compte.",
     "sign_out": "Se déconnecter"
   }
 }

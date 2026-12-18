@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type React from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
+import { NextIntlClientProvider } from 'next-intl';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -28,7 +29,10 @@ html {
         `}
         </style>
       </head>
-      <body className="dark">{children}</body>
+      <body className="dark">
+        {/* Makes translations available to Client Components (useTranslations) */}
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
     </html>
   );
 }
