@@ -56,6 +56,7 @@
     "link_error": "Le lien est invalide ou a expiré. Veuillez réessayer.",
     "check_email_title": "Vérifiez votre e-mail",
     "check_email_description": "Nous avons envoyé un lien de confirmation à {email}. Ouvrez-le pour activer votre compte.",
-    "sign_out": "Se déconnecter"
+    "sign_out": "Se déconnecter",
+    "email_confirmed": "Votre e-mail est confirmé. Connectez-vous pour continuer."
   }
 }

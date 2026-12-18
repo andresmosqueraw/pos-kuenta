@@ -18,9 +18,11 @@ type AuthFormProps = {
   next?: string;
   /** Show the "invalid or expired link" message */
   linkError?: boolean;
+  /** Show the "email confirmed, now sign in" message */
+  emailConfirmed?: boolean;
 };
 
-export function AuthForm({ mode, localePrefix, next, linkError }: AuthFormProps) {
+export function AuthForm({ mode, localePrefix, next, linkError, emailConfirmed }: AuthFormProps) {
   const t = useTranslations('AuthForm');
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -120,6 +122,9 @@ export function AuthForm({ mode, localePrefix, next, linkError }: AuthFormProps)
             />
           </div>
 
+          {emailConfirmed && !error && (
+            <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">{t('email_confirmed')}</p>
+          )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
           <Button type="submit" disabled={loading}>

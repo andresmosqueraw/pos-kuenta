@@ -5,7 +5,7 @@ import { getI18nPath } from '@/utils/Helpers';
 
 type ISignInPageProps = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; confirmed?: string }>;
 };
 
 export async function generateMetadata(props: ISignInPageProps): Promise<Metadata> {
@@ -23,7 +23,7 @@ export async function generateMetadata(props: ISignInPageProps): Promise<Metadat
 
 export default async function SignInPage(props: ISignInPageProps) {
   const { locale } = await props.params;
-  const { next, error } = await props.searchParams;
+  const { next, error, confirmed } = await props.searchParams;
   setRequestLocale(locale);
 
   return (
@@ -32,6 +32,7 @@ export default async function SignInPage(props: ISignInPageProps) {
       localePrefix={getI18nPath('', locale)}
       next={next}
       linkError={error === 'link'}
+      emailConfirmed={confirmed === '1'}
     />
   );
 };

@@ -16,9 +16,20 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
 
+  // Supabase rejected the link itself (expired or already used)
+  if (searchParams.get('error')) {
+    return NextResponse.redirect(new URL('/sign-in?error=link', origin));
+  }
+
   let error: Error | null = null;
   if (code) {
     ({ error } = await supabase.auth.exchangeCodeForSession(code));
+    // A `code` only reaches us after Supabase verified the email. If the exchange
+    // fails (e.g. the link was opened in another browser, without the PKCE
+    // verifier cookie) the account is still confirmed: ask the user to sign in.
+    if (error) {
+      return NextResponse.redirect(new URL(`/sign-in?confirmed=1&next=${encodeURIComponent(next)}`, origin));
+    }
   } else if (tokenHash && type) {
     ({ error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash }));
   } else {
