@@ -73,24 +73,22 @@ export async function crearCarrito(
       tipoPedidoId = tpNuevo.id;
     }
 
-    // Paso 2: Buscar o crear carrito
-    const { data: carritoExistente } = await supabase
+    // Paso 2: Buscar el carrito ABIERTO de esta mesa/domicilio o crear uno nuevo.
+    // Cada pedido tiene su propio carrito: los ya cobrados ('completado') no se reabren.
+    const buscarAbierto = () => supabase
       .from('carrito')
-      .select('id, estado')
+      .select('id')
       .eq('tipo_pedido_id', tipoPedidoId)
+      .in('estado', ['pendiente', 'en preparación'])
       .maybeSingle();
+
+    const { data: carritoAbierto } = await buscarAbierto();
 
     let carritoId: number;
     let esNuevoOReabierto = false;
 
-    if (carritoExistente) {
-      carritoId = carritoExistente.id;
-      const activo = ['pendiente', 'en preparación'].includes(carritoExistente.estado);
-      if (!activo) {
-        // Reabrir carrito cerrado
-        await supabase.from('carrito').update({ estado: 'pendiente' }).eq('id', carritoId);
-        esNuevoOReabierto = true;
-      }
+    if (carritoAbierto) {
+      carritoId = carritoAbierto.id;
     } else {
       const { data: nuevoCarrito, error } = await supabase
         .from('carrito')
@@ -102,11 +100,19 @@ export async function crearCarrito(
         })
         .select('id')
         .single();
-      if (error || !nuevoCarrito) {
-        throw new Error('Failed to create carrito');
+
+      if (nuevoCarrito) {
+        carritoId = nuevoCarrito.id;
+        esNuevoOReabierto = true;
+      } else {
+        // Otro equipo abrió el pedido al mismo tiempo: usar ese
+        const { data: abiertoPorOtro } = await buscarAbierto();
+        if (!abiertoPorOtro) {
+          console.error('❌ [crearCarrito] Error creando carrito:', error);
+          throw new Error('Failed to create carrito');
+        }
+        carritoId = abiertoPorOtro.id;
       }
-      carritoId = nuevoCarrito.id;
-      esNuevoOReabierto = true;
     }
 
     // Paso 3: Upsert productos

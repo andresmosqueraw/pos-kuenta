@@ -1,8 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { tieneAccesoRestaurante } from '@/services/acceso.service';
-import { getCajaAbierta } from '@/services/caja.service';
 import { crearVenta } from '@/services/venta.service';
 
 export async function POST(request: NextRequest) {
@@ -31,20 +29,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!(await tieneAccesoRestaurante(Number(restauranteId)))) {
-      return NextResponse.json(
-        { success: false, error: 'No tienes acceso a este local' },
-        { status: 403 },
-      );
-    }
-
-    if (!(await getCajaAbierta(Number(restauranteId)))) {
-      return NextResponse.json(
-        { success: false, error: 'La caja de este local está cerrada. Ábrela antes de cobrar.' },
-        { status: 409 },
-      );
-    }
-
+    // Acceso, caja abierta y suscripción los valida registrar_venta() en la base de datos
     const result = await crearVenta({
       carritoId: Number(carritoId),
       restauranteId: Number(restauranteId),
@@ -63,9 +48,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     console.error('❌ [API /venta/crear] Error:', error);
+    // Errores esperados (caja cerrada, sin acceso, pedido cambiado) → 409 con el mensaje
+    const message = error instanceof Error ? error.message : 'Error desconocido';
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Error desconocido' },
-      { status: 500 },
+      { success: false, error: message },
+      { status: message === 'Error al crear la venta' ? 500 : 409 },
     );
   }
 }
