@@ -2,6 +2,7 @@ import { CajaEstadoBanner } from '@/components/CajaEstadoBanner';
 import { DashboardContent } from '@/components/DashboardContent';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
+import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import {
@@ -10,6 +11,7 @@ import {
   getMesasByRestaurante,
   getMesasConCarritoActivo,
 } from '@/services/restaurante.service';
+import { getResumenSuscripcion } from '@/services/suscripcion.service';
 
 export default async function Page({
   searchParams,
@@ -24,17 +26,19 @@ export default async function Page({
   }
 
   // Solo se cargan datos del local elegido, y solo si el usuario tiene acceso a él
-  const [mesas, domicilios, mesasConCarrito, domiciliosConCarrito, caja] = await Promise.all([
+  const [mesas, domicilios, mesasConCarrito, domiciliosConCarrito, caja, suscripcion] = await Promise.all([
     getMesasByRestaurante(seleccionado.id),
     getDomiciliosConRelaciones(seleccionado.id),
     getMesasConCarritoActivo(seleccionado.id),
     getDomiciliosConCarritoActivo(seleccionado.id),
     getCajaAbierta(seleccionado.id),
+    getResumenSuscripcion(seleccionado.id),
   ]);
 
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="mesas">
-      <div className="px-6 pt-6">
+      <div className="flex flex-col gap-2 px-6 pt-6">
+        <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
         <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} />
       </div>
       <DashboardContent

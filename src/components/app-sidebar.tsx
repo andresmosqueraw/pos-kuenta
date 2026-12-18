@@ -1,4 +1,4 @@
-import type { Restaurante } from '@/types/database';
+import type { RestauranteConRol } from '@/types/database';
 
 import Link from 'next/link';
 import * as React from 'react';
@@ -19,11 +19,12 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar';
 
-export type SeccionDashboard = 'mesas' | 'caja';
+export type SeccionDashboard = 'mesas' | 'caja' | 'administrar';
 
-const secciones: { id: SeccionDashboard; title: string; path: string }[] = [
+const secciones: { id: SeccionDashboard; title: string; path: string; soloAdmin?: boolean }[] = [
   { id: 'mesas', title: 'Mesas y Domicilios', path: '/dashboard' },
   { id: 'caja', title: 'Apertura y cierre de caja', path: '/dashboard/caja' },
+  { id: 'administrar', title: 'Administrar local', path: '/dashboard/administrar', soloAdmin: true },
 ];
 
 export function AppSidebar({
@@ -32,11 +33,12 @@ export function AppSidebar({
   seccion,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
-  restaurantes: Restaurante[];
+  restaurantes: RestauranteConRol[];
   restauranteId?: number;
   seccion: SeccionDashboard;
 }) {
   const query = restauranteId ? `?restauranteId=${restauranteId}` : '';
+  const esAdmin = restaurantes.find(r => r.id === restauranteId)?.rol === 'admin';
 
   return (
     <Sidebar {...props}>
@@ -49,13 +51,25 @@ export function AppSidebar({
           <SidebarGroupLabel>Local</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {secciones.map(item => (
+              {secciones.filter(item => !item.soloAdmin || esAdmin).map(item => (
                 <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton asChild isActive={item.id === seccion}>
                     <Link href={`${item.path}${query}`}>{item.title}</Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Cuenta</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/dashboard/locales/nuevo">Crear otro local</Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -71,7 +71,7 @@ export async function crearVenta(data: CrearVentaData) {
 
       if (errorVenta || !ventaNueva) {
         console.error('❌ [crearVenta] Error insertando venta:', errorVenta);
-        if (errorVenta?.message?.startsWith('CAJA_CERRADA')) {
+        if (errorVenta?.message?.startsWith('CAJA_CERRADA') || errorVenta?.message?.startsWith('SUSCRIPCION_INACTIVA')) {
           throw new Error(mensajeErrorCaja(errorVenta.message));
         }
         throw new Error('Error al crear la venta');

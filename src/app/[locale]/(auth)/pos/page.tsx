@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { tieneAccesoRestaurante } from '@/services/acceso.service';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getCategoriasConSlug, getProductosByRestaurante } from '@/services/producto.service';
+import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { POSClient } from './POSClient';
 
 export default async function POSPage({
@@ -25,13 +26,14 @@ export default async function POSPage({
   }
 
   // Obtener productos, categorías y caja abierta del restaurante
-  const [productos, categorias, caja] = restauranteId
+  const [productos, categorias, caja, suscripcion] = restauranteId
     ? await Promise.all([
         getProductosByRestaurante(Number(restauranteId)),
         getCategoriasConSlug(Number(restauranteId)),
         getCajaAbierta(Number(restauranteId)),
+        getResumenSuscripcion(Number(restauranteId)),
       ])
-    : [[], [], null];
+    : [[], [], null, null];
 
   if (!restauranteId) {
     return (
@@ -41,6 +43,23 @@ export default async function POSPage({
           <p className="text-muted-foreground">
             No se especificó el restaurante
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (suscripcion && !suscripcion.activo) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">Suscripción inactiva</h1>
+          <p className="text-muted-foreground">Activa la suscripción de este local para poder vender</p>
+          <Link
+            href={`/dashboard/administrar?restauranteId=${restauranteId}`}
+            className="mt-4 inline-block underline underline-offset-4"
+          >
+            Ir a activar
+          </Link>
         </div>
       </div>
     );

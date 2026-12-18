@@ -144,3 +144,18 @@ export type ResumenCaja = {
   totales_por_metodo: Record<string, number>;
   efectivo_esperado: number;
 };
+
+export type EstadoSuscripcion = 'prueba' | 'pendiente' | 'activa' | 'pausada' | 'cancelada';
+
+export type Suscripcion = {
+  restaurante_id: number;
+  user_id: string;
+  estado: EstadoSuscripcion;
+  precio: number;
+  prueba_hasta: string | null;
+  vigente_hasta: string | null;
+  mp_preapproval_id: string | null;
+  mp_estado: string | null;
+  creado_en: string;
+  actualizado_en: string;
+};

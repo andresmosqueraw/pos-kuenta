@@ -11,8 +11,9 @@ const handleI18nRouting = createMiddleware(routing);
 const localePattern = `(?:/(?:${routing.locales.join('|')}))?`;
 const protectedRoute = new RegExp(`^${localePattern}/(?:dashboard|pos)(?:/|$)`);
 const authPage = new RegExp(`^${localePattern}/(?:sign-in|sign-up)(?:/|$)`);
-// API routes that must work without a session (auth callback from the email link)
-const publicApiRoute = /^\/api\/auth\//;
+// API routes that must work without a session (auth callback from the email link,
+// Mercado Pago webhook)
+const publicApiRoute = /^\/api\/(?:auth|mercadopago\/webhook)(?:\/|$)/;
 
 function getLocalePrefix(pathname: string) {
   const match = pathname.match(new RegExp(`^/(${routing.locales.join('|')})(?:/|$)`));

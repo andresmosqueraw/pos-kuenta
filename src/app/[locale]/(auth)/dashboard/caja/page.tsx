@@ -1,9 +1,11 @@
 import type { CajaSesion } from '@/types/database';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
+import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getCajaAbierta, getHistorialCajas, getResumenCaja } from '@/services/caja.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
+import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
 import { AbrirCajaForm, CerrarCajaForm } from './CajaForms';
 
@@ -110,9 +112,10 @@ export default async function CajaPage({
     return <SinAccesoLocal email={await getEmailActual()} />;
   }
 
-  const [caja, historial] = await Promise.all([
+  const [caja, historial, suscripcion] = await Promise.all([
     getCajaAbierta(seleccionado.id),
     getHistorialCajas(seleccionado.id),
+    getResumenSuscripcion(seleccionado.id),
   ]);
   const resumen = caja ? await getResumenCaja(caja.id) : null;
 
@@ -124,6 +127,7 @@ export default async function CajaPage({
           {' '}
           {seleccionado.nombre}
         </h1>
+        <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
 
         {caja
           ? (

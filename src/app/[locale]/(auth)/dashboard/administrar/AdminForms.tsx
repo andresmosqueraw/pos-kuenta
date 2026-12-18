@@ -1,0 +1,169 @@
+'use client';
+
+import type { AdminState } from './actions';
+import { Trash2 } from 'lucide-react';
+import { useActionState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import {
+  activarSuscripcionAction,
+  actualizarLocalAction,
+  agregarMesasAction,
+  eliminarMesaAction,
+  guardarCategoriaAction,
+  guardarProductoAction,
+} from './actions';
+
+const inicial: AdminState = {};
+
+function Mensaje({ state }: { state: AdminState }) {
+  if (state.error) {
+    return <p role="alert" className="text-sm text-destructive">{state.error}</p>;
+  }
+  if (state.ok) {
+    return <p role="status" className="text-sm text-emerald-600">{state.ok}</p>;
+  }
+  return null;
+}
+
+const selectClass = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs';
+
+export function ActivarSuscripcionForm({ restauranteId, email, texto }: { restauranteId: number; email?: string; texto: string }) {
+  const [state, action, pending] = useActionState(activarSuscripcionAction, inicial);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="restauranteId" value={restauranteId} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="payerEmail">Correo de tu cuenta de Mercado Pago</Label>
+        <Input id="payerEmail" name="payerEmail" type="email" defaultValue={email} required autoComplete="email" />
+      </div>
+      <Mensaje state={state} />
+      <Button type="submit" disabled={pending}>{pending ? 'Abriendo Mercado Pago…' : texto}</Button>
+    </form>
+  );
+}
+
+export function DatosLocalForm({ restaurante }: { restaurante: { id: number; nombre: string; direccion: string | null; telefono: string | null } }) {
+  const [state, action, pending] = useActionState(actualizarLocalAction, inicial);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="restauranteId" value={restaurante.id} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="nombreLocal">Nombre</Label>
+        <Input id="nombreLocal" name="nombre" defaultValue={restaurante.nombre} required maxLength={80} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="direccionLocal">Dirección</Label>
+        <Input id="direccionLocal" name="direccion" defaultValue={restaurante.direccion ?? ''} maxLength={160} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="telefonoLocal">Teléfono</Label>
+        <Input id="telefonoLocal" name="telefono" defaultValue={restaurante.telefono ?? ''} maxLength={30} />
+      </div>
+      <Mensaje state={state} />
+      <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Guardar datos'}</Button>
+    </form>
+  );
+}
+
+export function AgregarMesasForm({ restauranteId }: { restauranteId: number }) {
+  const [state, action, pending] = useActionState(agregarMesasAction, inicial);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="restauranteId" value={restauranteId} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="cantidadMesas">Agregar mesas</Label>
+        <Input id="cantidadMesas" name="cantidad" type="number" min={1} max={50} defaultValue={1} className="w-24" />
+      </div>
+      <Button type="submit" disabled={pending}>{pending ? 'Agregando…' : 'Agregar'}</Button>
+      <div className="basis-full"><Mensaje state={state} /></div>
+    </form>
+  );
+}
+
+export function EliminarMesaButton({ mesaId, numero }: { mesaId: number; numero: number }) {
+  const [state, action, pending] = useActionState(eliminarMesaAction, inicial);
+  return (
+    <form
+      action={action}
+      onSubmit={(e) => {
+        // eslint-disable-next-line no-alert
+        if (!window.confirm(`¿Eliminar la mesa ${numero}?`)) {
+          e.preventDefault();
+        }
+      }}
+      className="flex flex-col items-center"
+    >
+      <input type="hidden" name="mesaId" value={mesaId} />
+      <Button type="submit" size="icon" variant="ghost" disabled={pending} aria-label={`Eliminar mesa ${numero}`} title={state.error ?? `Eliminar mesa ${numero}`}>
+        <Trash2 className={cn('size-4', state.error && 'text-destructive')} />
+      </Button>
+    </form>
+  );
+}
+
+export function CategoriaForm({
+  restauranteId,
+  categoria,
+}: {
+  restauranteId: number;
+  categoria?: { id: number; nombre: string; orden: number | null; visible: boolean | null };
+}) {
+  const [state, action, pending] = useActionState(guardarCategoriaAction, inicial);
+  const nueva = !categoria;
+  return (
+    <form action={action} className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="restauranteId" value={restauranteId} />
+        {categoria && <input type="hidden" name="categoriaId" value={categoria.id} />}
+        <Input name="nombre" defaultValue={categoria?.nombre} placeholder="Nueva categoría" required className="min-w-40 flex-1" aria-label="Nombre de la categoría" />
+        <Input name="orden" type="number" defaultValue={categoria?.orden ?? ''} placeholder="Orden" className="w-20" aria-label="Orden" />
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" name="visible" defaultChecked={categoria?.visible ?? true} />
+          Visible
+        </label>
+        <Button type="submit" size="sm" variant={nueva ? 'default' : 'outline'} disabled={pending}>
+          {nueva ? 'Agregar' : 'Guardar'}
+        </Button>
+      </div>
+      <Mensaje state={state} />
+    </form>
+  );
+}
+
+export function ProductoForm({
+  restauranteId,
+  categorias,
+  producto,
+}: {
+  restauranteId: number;
+  categorias: { id: number; nombre: string }[];
+  producto?: { id: number; nombre: string; precio: number; categoriaId: number | null; disponible: boolean };
+}) {
+  const [state, action, pending] = useActionState(guardarProductoAction, inicial);
+  const nuevo = !producto;
+  return (
+    <form action={action} className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="restauranteId" value={restauranteId} />
+        {producto && <input type="hidden" name="productoId" value={producto.id} />}
+        <Input name="nombre" defaultValue={producto?.nombre} placeholder="Nombre del producto" required className="min-w-48 flex-1" aria-label="Nombre del producto" />
+        <Input name="precio" inputMode="numeric" defaultValue={producto ? String(producto.precio) : ''} placeholder="Precio" required className="w-28" aria-label="Precio" />
+        <select name="categoriaId" defaultValue={producto?.categoriaId ?? categorias[0]?.id ?? ''} className={selectClass} aria-label="Categoría">
+          {producto && producto.categoriaId === null && <option value="">Sin categoría</option>}
+          {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" name="disponible" defaultChecked={producto?.disponible ?? true} />
+          Disponible
+        </label>
+        <Button type="submit" size="sm" variant={nuevo ? 'default' : 'outline'} disabled={pending}>
+          {nuevo ? 'Agregar' : 'Guardar'}
+        </Button>
+      </div>
+      <Mensaje state={state} />
+    </form>
+  );
+}

@@ -1,5 +1,5 @@
 import type { SeccionDashboard } from '@/components/app-sidebar';
-import type { Restaurante } from '@/types/database';
+import type { RestauranteConRol } from '@/types/database';
 import { AppSidebar } from '@/components/app-sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
@@ -12,8 +12,8 @@ export function DashboardShell({
   seccion,
   children,
 }: {
-  restaurantes: Restaurante[];
-  restauranteSeleccionado: Restaurante | undefined;
+  restaurantes: RestauranteConRol[];
+  restauranteSeleccionado: RestauranteConRol | undefined;
   seccion: SeccionDashboard;
   children: React.ReactNode;
 }) {

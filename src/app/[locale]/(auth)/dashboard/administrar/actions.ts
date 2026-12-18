@@ -1,0 +1,139 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { crearSuscripcionMP, mercadoPagoConfigurado } from '@/libs/MercadoPago';
+import { createAdminClient } from '@/libs/supabase/admin';
+import { createClient } from '@/libs/supabase/server';
+import { getRestaurantesPermitidos } from '@/services/acceso.service';
+import { mensajeErrorCaja } from '@/services/caja.service';
+import { getSuscripcion } from '@/services/suscripcion.service';
+import { parsearPesos } from '@/utils/Moneda';
+
+export type AdminState = { error?: string; ok?: string };
+
+function revalidar() {
+  revalidatePath('/[locale]/dashboard', 'layout');
+  revalidatePath('/[locale]/pos', 'layout');
+}
+
+async function llamar(fn: string, params: Record<string, unknown>, ok: string): Promise<AdminState> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(fn, params);
+  if (error) {
+    console.error(`❌ [${fn}] Error:`, error);
+    return { error: mensajeErrorCaja(error.message) };
+  }
+  revalidar();
+  return { ok };
+}
+
+const id = (v: FormDataEntryValue | null) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+const texto = (v: FormDataEntryValue | null) => String(v ?? '').trim();
+
+export async function actualizarLocalAction(_prev: AdminState, f: FormData) {
+  return llamar('actualizar_local', {
+    p_restaurante_id: id(f.get('restauranteId')),
+    p_nombre: texto(f.get('nombre')),
+    p_direccion: texto(f.get('direccion')),
+    p_telefono: texto(f.get('telefono')),
+  }, 'Datos guardados');
+}
+
+export async function agregarMesasAction(_prev: AdminState, f: FormData) {
+  const cantidad = Number(f.get('cantidad'));
+  if (!Number.isInteger(cantidad) || cantidad < 1) {
+    return { error: 'Escribe cuántas mesas agregar.' };
+  }
+  return llamar('agregar_mesas', { p_restaurante_id: id(f.get('restauranteId')), p_cantidad: cantidad }, 'Mesas agregadas');
+}
+
+export async function eliminarMesaAction(_prev: AdminState, f: FormData) {
+  return llamar('eliminar_mesa', { p_mesa_id: id(f.get('mesaId')) }, 'Mesa eliminada');
+}
+
+export async function guardarCategoriaAction(_prev: AdminState, f: FormData) {
+  const orden = Number(f.get('orden'));
+  return llamar('guardar_categoria', {
+    p_restaurante_id: id(f.get('restauranteId')),
+    p_categoria_id: id(f.get('categoriaId')),
+    p_nombre: texto(f.get('nombre')),
+    p_orden: Number.isFinite(orden) && texto(f.get('orden')) !== '' ? Math.round(orden) : null,
+    p_visible: f.get('visible') === 'on',
+  }, 'Categoría guardada');
+}
+
+export async function guardarProductoAction(_prev: AdminState, f: FormData) {
+  const precio = parsearPesos(f.get('precio'));
+  if (precio === null) {
+    return { error: 'Escribe el precio.' };
+  }
+  return llamar('guardar_producto', {
+    p_restaurante_id: id(f.get('restauranteId')),
+    p_producto_id: id(f.get('productoId')),
+    p_nombre: texto(f.get('nombre')),
+    p_precio: precio,
+    p_categoria_id: id(f.get('categoriaId')),
+    p_disponible: f.get('disponible') === 'on',
+  }, 'Producto guardado');
+}
+
+export async function activarSuscripcionAction(_prev: AdminState, f: FormData): Promise<AdminState> {
+  const restauranteId = id(f.get('restauranteId'));
+  const payerEmail = texto(f.get('payerEmail')).toLowerCase();
+
+  if (!mercadoPagoConfigurado()) {
+    return { error: 'Los pagos todavía no están configurados. Escríbenos para activar tu local.' };
+  }
+  if (!/^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/.test(payerEmail)) {
+    return { error: 'Escribe el correo de tu cuenta de Mercado Pago.' };
+  }
+
+  const local = (await getRestaurantesPermitidos()).find(r => r.id === restauranteId);
+  if (!local || local.rol !== 'admin') {
+    return { error: 'Solo el administrador del local puede activar la suscripción.' };
+  }
+  const suscripcion = await getSuscripcion(local.id);
+  if (!suscripcion) {
+    return { error: 'Este local no necesita suscripción.' };
+  }
+  if (suscripcion.estado === 'activa') {
+    return { ok: 'La suscripción ya está activa.' };
+  }
+
+  const h = await headers();
+  const origen = process.env.NEXT_PUBLIC_APP_URL
+    || `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
+
+  let initPoint: string | undefined;
+  try {
+    const pre = await crearSuscripcionMP({
+      restauranteId: local.id,
+      nombreLocal: local.nombre,
+      payerEmail,
+      inicioCobro: suscripcion.prueba_hasta ? new Date(suscripcion.prueba_hasta) : undefined,
+      backUrl: `${origen}/dashboard/administrar?restauranteId=${local.id}&mp=1`,
+    });
+    initPoint = pre.init_point;
+
+    const { error } = await createAdminClient()
+      .from('suscripcion')
+      .update({ mp_preapproval_id: pre.id, mp_estado: pre.status, actualizado_en: new Date().toISOString() })
+      .eq('restaurante_id', local.id);
+    if (error) {
+      throw error;
+    }
+  } catch (error) {
+    console.error('❌ [activarSuscripcionAction]', error);
+    return { error: 'Mercado Pago no aceptó la suscripción. Revisa el correo e inténtalo de nuevo.' };
+  }
+
+  if (!initPoint) {
+    return { error: 'Mercado Pago no devolvió el enlace de pago. Inténtalo de nuevo.' };
+  }
+  redirect(initPoint);
+}
