@@ -1,5 +1,5 @@
 import type { RestauranteConRol } from '@/types/database';
-import { createClient } from '@/libs/supabase/server';
+import { getClaimsActuales } from '@/libs/supabase/server';
 import { getRestaurantesPermitidos } from '@/services/acceso.service';
 
 /**
@@ -16,7 +16,6 @@ export async function resolverLocalSeleccionado(restauranteIdParam: string | und
 }
 
 export async function getEmailActual(): Promise<string | undefined> {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  return data?.claims?.email as string | undefined;
+  const claims = await getClaimsActuales();
+  return claims?.email as string | undefined;
 }

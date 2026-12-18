@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
-import { createClient } from '@/libs/supabase/server';
+import { createClient, getClaimsActuales } from '@/libs/supabase/server';
 import { getRestaurantesPermitidos } from '@/services/acceso.service';
 import { formatearPesos } from '@/utils/Moneda';
 import { CrearLocalForm } from './CrearLocalForm';
@@ -11,11 +11,11 @@ export default async function NuevoLocalPage() {
 
   // La prueba gratis es solo para el primer local de cada cuenta
   const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
+  const claims = await getClaimsActuales();
   const { count } = await supabase
     .from('suscripcion')
     .select('restaurante_id', { count: 'exact', head: true })
-    .eq('user_id', claims?.claims?.sub ?? '');
+    .eq('user_id', claims?.sub ?? '');
   const conPrueba = (count ?? 0) === 0;
 
   return (

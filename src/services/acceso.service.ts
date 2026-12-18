@@ -1,18 +1,19 @@
 import type { RestauranteConRol, RolLocal } from '@/types/database';
-import { createClient } from '@/libs/supabase/server';
+import { cache } from 'react';
+import { createClient, getClaimsActuales } from '@/libs/supabase/server';
 
 /**
  * Locales a los que el usuario con sesión tiene acceso (tabla acceso_restaurante).
  * Un usuario sin filas en acceso_restaurante no ve ningún local.
  */
-export async function getRestaurantesPermitidos(): Promise<RestauranteConRol[]> {
-  const supabase = await createClient();
-
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
+export const getRestaurantesPermitidos = cache(async (): Promise<RestauranteConRol[]> => {
+  const claims = await getClaimsActuales();
+  const userId = claims?.sub;
   if (!userId) {
     return [];
   }
+
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('acceso_restaurante')
@@ -31,7 +32,7 @@ export async function getRestaurantesPermitidos(): Promise<RestauranteConRol[]> 
     })
     .filter((r): r is RestauranteConRol => r !== null)
     .sort((a, b) => a.id - b.id);
-}
+});
 
 export async function tieneAccesoRestaurante(restauranteId: number): Promise<boolean> {
   if (!Number.isFinite(restauranteId)) {
