@@ -48,3 +48,6 @@ create trigger venta_asignar_caja
   before insert on public.venta
   for each row execute function public.asignar_caja_a_venta();
 
+
+-- La función del trigger no debe poder llamarse por /rpc
+revoke all on function public.asignar_caja_a_venta() from public, anon, authenticated;
