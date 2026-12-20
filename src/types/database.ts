@@ -122,6 +122,8 @@ export type CajaSesion = {
   abierta_por: string;
   abierta_por_email: string | null;
   abierta_en: string;
+  /** Día de trabajo (YYYY-MM-DD, corte a las 5 a. m.) al que pertenece la caja. */
+  dia_trabajo: string;
   monto_inicial: number;
   notas_apertura: string | null;
   cerrada_por: string | null;

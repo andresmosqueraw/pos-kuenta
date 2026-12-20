@@ -3,6 +3,8 @@ import { tieneAccesoRestaurante } from '@/services/acceso.service';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getCategoriasConSlug, getProductosByRestaurante } from '@/services/producto.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
+import { estadoCaja } from '@/utils/DiaTrabajo';
+import { formatearFechaHora } from '@/utils/Moneda';
 import { POSClient } from './POSClient';
 
 export default async function POSPage({
@@ -76,6 +78,28 @@ export default async function POSPage({
             className="mt-4 inline-block underline underline-offset-4"
           >
             Ir a abrir caja
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (estadoCaja(caja).vencida) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold">Cierra la caja de ayer</h1>
+          <p className="text-muted-foreground">
+            La caja abierta es de un día anterior (desde
+            {' '}
+            {formatearFechaHora(caja.abierta_en)}
+            ). Ciérrala contando el efectivo y abre la de hoy para seguir vendiendo.
+          </p>
+          <Link
+            href={`/dashboard/caja?restauranteId=${restauranteId}`}
+            className="mt-4 inline-block underline underline-offset-4"
+          >
+            Ir a cerrar caja
           </Link>
         </div>
       </div>

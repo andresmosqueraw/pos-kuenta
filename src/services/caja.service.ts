@@ -62,7 +62,7 @@ export async function getHistorialCajas(restauranteId: number, limite = 10): Pro
 /** Traduce los errores de las funciones SQL (abrir_caja, cerrar_caja, trigger de venta) a un mensaje para el usuario. */
 export function mensajeErrorCaja(message: string | undefined): string {
   const texto = message ?? '';
-  const conocido = texto.match(/^(SIN_ACCESO|CAJA_CERRADA|CAJA_YA_ABIERTA|CAJA_YA_CERRADA|MONTO_INVALIDO|SUSCRIPCION_INACTIVA|DATO_INVALIDO): (.*)$/);
+  const conocido = texto.match(/^(SIN_ACCESO|CAJA_CERRADA|CAJA_VENCIDA|CAJA_YA_ABIERTA|CAJA_YA_CERRADA|MONTO_INVALIDO|SUSCRIPCION_INACTIVA|DATO_INVALIDO): (.*)$/);
   if (conocido?.[2]) {
     return conocido[2].charAt(0).toUpperCase() + conocido[2].slice(1);
   }

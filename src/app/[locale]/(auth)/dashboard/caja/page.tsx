@@ -1,4 +1,5 @@
 import type { CajaSesion } from '@/types/database';
+import { CajaEstadoBanner } from '@/components/CajaEstadoBanner';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
@@ -128,6 +129,8 @@ export default async function CajaPage({
           {seleccionado.nombre}
         </h1>
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
+
+        {caja && <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} soloAvisos />}
 
         {caja
           ? (
