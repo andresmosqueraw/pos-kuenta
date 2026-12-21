@@ -3,14 +3,12 @@
 import type { GestionProductosDatos } from './components/GestionProductos';
 import type { Product } from './context/cart-context';
 import type { CategoriaConSlug } from '@/services/producto.service';
-import { MapPin, Receipt, Search, Table } from 'lucide-react';
-import Link from 'next/link';
+import { MapPin, Search, Table } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import CartSidebar from '@/components/cart-sidebar';
 import CategorySidebar from '@/components/category-sidebar';
 import ProductGrid from '@/components/product-grid';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { GestionProductos } from './components/GestionProductos';
@@ -92,84 +90,35 @@ export function POSClient({
 
       <main className="flex h-screen flex-1 flex-col overflow-hidden">
         <div className="sticky top-0 z-10 border-b bg-background p-4">
-          {/* Banner de tipo de pedido */}
-          {tipo && (
-            <div className="group relative mb-3 rounded-lg bg-border p-[1px] transition-transform duration-500 ease-in-out hover:scale-105">
-              {/* Gradiente de fondo */}
-              <div
-                className={cn(
-                  'absolute inset-0 rounded-lg bg-gradient-to-bl opacity-80 transition-all duration-500 ease-in-out',
-                  tipo === 'mesa'
-                    ? 'from-emerald-500 via-emerald-500/20 to-transparent'
-                    : 'from-blue-500 via-blue-500/20 to-transparent',
-                )}
-                style={{
-                  maskImage: 'linear-gradient(135deg, black 0%, transparent 50%)',
-                  WebkitMaskImage: 'linear-gradient(135deg, black 0%, transparent 50%)',
-                }}
-              />
-              <div
-                className={cn(
-                  'absolute inset-0 rounded-lg bg-gradient-to-bl opacity-0 group-hover:opacity-80 transition-opacity duration-500 ease-in-out',
-                  tipo === 'mesa'
-                    ? 'from-emerald-500 via-emerald-500/20 to-transparent'
-                    : 'from-blue-500 via-blue-500/20 to-transparent',
-                )}
-                style={{
-                  maskImage: 'linear-gradient(135deg, black 0%, transparent 70%)',
-                  WebkitMaskImage: 'linear-gradient(135deg, black 0%, transparent 70%)',
-                }}
-              />
-              {/* Contenido */}
-              <div className="relative rounded-lg bg-card p-3">
-                <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="shrink-0 text-2xl font-bold">Punto de Venta</h1>
+              {tipo && (
+                <span
+                  className={cn(
+                    'flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm',
+                    tipo === 'mesa' ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-blue-500/40 bg-blue-500/10',
+                  )}
+                >
                   {tipo === 'mesa'
                     ? (
                         <>
-                          <Table className="h-4 w-4 text-emerald-500" />
-                          <span className="text-sm font-medium text-foreground">
-                            Mesa
-                            {' '}
-                            {numero}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            (ID:
-                            {' '}
-                            {id}
-                            )
-                          </span>
+                          <Table className="size-4 shrink-0 text-emerald-500" />
+                          <span className="font-medium">{`Mesa ${numero ?? ''}`}</span>
+                          <span className="text-xs text-muted-foreground">{`(ID: ${id ?? ''})`}</span>
                         </>
                       )
                     : (
                         <>
-                          <MapPin className="h-4 w-4 text-blue-500" />
-                          <span className="text-sm font-medium text-foreground">
-                            Pedido a Domicilio
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            (Cliente ID:
-                            {' '}
-                            {clienteId}
-                            )
-                          </span>
+                          <MapPin className="size-4 shrink-0 text-blue-500" />
+                          <span className="truncate font-medium">Domicilio</span>
+                          <span className="text-xs text-muted-foreground">{`(Cliente ID: ${clienteId ?? ''})`}</span>
                         </>
                       )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold">Punto de Venta</h1>
-            <div className="flex items-center gap-2">
-              {restauranteId && (
-                <Button asChild variant="outline" className="gap-2">
-                  <Link href={`/dashboard/ventas?restauranteId=${restauranteId}`} target="_blank" title="Abre las ventas en otra pestaña sin perder el pedido">
-                    <Receipt className="size-4" />
-                    Ventas
-                  </Link>
-                </Button>
+                </span>
               )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
               {gestion && <GestionProductos {...gestion} />}
               <div className="relative w-64">
                 <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />

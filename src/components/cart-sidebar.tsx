@@ -212,14 +212,15 @@ export default function CartSidebar() {
         </Button>
 
         {metodo === 'cash' && cart.length > 0 && (
-          <button
+          <Button
             type="button"
-            className="text-sm text-muted-foreground underline underline-offset-4 disabled:opacity-50"
+            variant="outline"
+            className="h-12 w-full text-base text-muted-foreground"
             onClick={handleConCambio}
             disabled={ocupado}
           >
-            Pagar con billete grande (calcular cambio)
-          </button>
+            Calcular cambio o vueltas
+          </Button>
         )}
       </div>
     </div>
