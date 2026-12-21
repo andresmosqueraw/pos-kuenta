@@ -412,6 +412,7 @@ export async function obtenerCarritoCompleto(
         id,
         producto_id,
         precio_venta,
+        imagen_url,
         producto:producto_id (
           id,
           nombre,
@@ -502,7 +503,8 @@ export async function obtenerCarritoCompleto(
       const categoria = productoCategoriaMap.get(producto.id);
 
       // Asignar imagen usando las mismas heurísticas que en el punto de venta
-      const imagen = asignarImagenAProducto(producto.nombre, producto.id);
+      const imagen = (prodRest as { imagen_url?: string | null }).imagen_url
+        ?? asignarImagenAProducto(producto.nombre, producto.id);
 
       // Mapear categoría a slug
       let categoriaSlug = 'all';
