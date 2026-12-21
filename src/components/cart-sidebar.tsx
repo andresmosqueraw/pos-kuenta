@@ -5,8 +5,12 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
+
+/** Botones secundarios bien visibles sobre el fondo oscuro. */
+const BOTON_GRIS = 'border-0 bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-50 dark:hover:bg-neutral-600';
 
 export default function CartSidebar() {
   const router = useRouter();
@@ -180,7 +184,7 @@ export default function CartSidebar() {
             role="radio"
             aria-checked={metodo === 'cash'}
             variant={metodo === 'cash' ? 'default' : 'outline'}
-            className="h-12"
+            className={cn('h-12', metodo !== 'cash' && BOTON_GRIS)}
             onClick={() => setMetodo('cash')}
           >
             <Wallet className="mr-1 size-4" />
@@ -191,7 +195,7 @@ export default function CartSidebar() {
             role="radio"
             aria-checked={metodo === 'card'}
             variant={metodo === 'card' ? 'default' : 'outline'}
-            className="h-12"
+            className={cn('h-12', metodo !== 'card' && BOTON_GRIS)}
             onClick={() => setMetodo('card')}
           >
             <CreditCard className="mr-1 size-4" />
@@ -215,7 +219,7 @@ export default function CartSidebar() {
           <Button
             type="button"
             variant="outline"
-            className="h-12 w-full text-base text-muted-foreground"
+            className={cn('h-12 w-full text-base', BOTON_GRIS)}
             onClick={handleConCambio}
             disabled={ocupado}
           >
