@@ -12,6 +12,7 @@ import {
   actualizarLocalAction,
   agregarMesasAction,
   eliminarMesaAction,
+  eliminarProductoAction,
   guardarCategoriaAction,
   guardarProductoAction,
 } from './actions';
@@ -133,6 +134,8 @@ export function CategoriaForm({
   );
 }
 
+type ProductoEditable = { id: number; nombre: string; precio: number; categoriaId: number | null; disponible: boolean };
+
 export function ProductoForm({
   restauranteId,
   categorias,
@@ -140,30 +143,51 @@ export function ProductoForm({
 }: {
   restauranteId: number;
   categorias: { id: number; nombre: string }[];
-  producto?: { id: number; nombre: string; precio: number; categoriaId: number | null; disponible: boolean };
+  producto?: ProductoEditable;
 }) {
   const [state, action, pending] = useActionState(guardarProductoAction, inicial);
+  const [estadoEliminar, eliminar, eliminando] = useActionState(eliminarProductoAction, inicial);
   const nuevo = !producto;
   return (
-    <form action={action} className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <input type="hidden" name="restauranteId" value={restauranteId} />
-        {producto && <input type="hidden" name="productoId" value={producto.id} />}
-        <Input name="nombre" defaultValue={producto?.nombre} placeholder="Nombre del producto" required className="min-w-48 flex-1" aria-label="Nombre del producto" />
-        <Input name="precio" inputMode="numeric" defaultValue={producto ? String(producto.precio) : ''} placeholder="Precio" required className="w-28" aria-label="Precio" />
-        <select name="categoriaId" defaultValue={producto?.categoriaId ?? categorias[0]?.id ?? ''} className={selectClass} aria-label="Categoría">
-          {producto && producto.categoriaId === null && <option value="">Sin categoría</option>}
-          {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-        </select>
-        <label className="flex items-center gap-1 text-sm">
-          <input type="checkbox" name="disponible" defaultChecked={producto?.disponible ?? true} />
-          Disponible
-        </label>
-        <Button type="submit" size="sm" variant={nuevo ? 'default' : 'outline'} disabled={pending}>
-          {nuevo ? 'Agregar' : 'Guardar'}
-        </Button>
+        <form action={action} className="flex flex-1 flex-wrap items-center gap-2">
+          <input type="hidden" name="restauranteId" value={restauranteId} />
+          {producto && <input type="hidden" name="productoId" value={producto.id} />}
+          <Input name="nombre" defaultValue={producto?.nombre} placeholder="Nombre del producto" required className="min-w-48 flex-1" aria-label="Nombre del producto" />
+          <Input name="precio" inputMode="numeric" defaultValue={producto ? String(producto.precio) : ''} placeholder="Precio" required className="w-28" aria-label="Precio" />
+          <select name="categoriaId" defaultValue={producto?.categoriaId ?? categorias[0]?.id ?? ''} className={selectClass} aria-label="Categoría">
+            {producto && producto.categoriaId === null && <option value="">Sin categoría</option>}
+            {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+          <label className="flex items-center gap-1 text-sm">
+            <input type="checkbox" name="disponible" defaultChecked={producto?.disponible ?? true} />
+            Disponible
+          </label>
+          <Button type="submit" size="sm" variant={nuevo ? 'default' : 'outline'} disabled={pending}>
+            {pending ? 'Guardando…' : nuevo ? 'Agregar' : 'Guardar'}
+          </Button>
+        </form>
+        {producto && (
+          <form
+            action={eliminar}
+            onSubmit={(e) => {
+              // eslint-disable-next-line no-alert
+              if (!window.confirm(`¿Eliminar "${producto.nombre}" del menú? Las ventas anteriores no se borran.`)) {
+                e.preventDefault();
+              }
+            }}
+          >
+            <input type="hidden" name="restauranteId" value={restauranteId} />
+            <input type="hidden" name="productoId" value={producto.id} />
+            <Button type="submit" size="icon" variant="ghost" disabled={eliminando} aria-label={`Eliminar ${producto.nombre}`} title={`Eliminar ${producto.nombre}`}>
+              <Trash2 className="size-4" />
+            </Button>
+          </form>
+        )}
       </div>
       <Mensaje state={state} />
-    </form>
+      <Mensaje state={estadoEliminar} />
+    </div>
   );
 }

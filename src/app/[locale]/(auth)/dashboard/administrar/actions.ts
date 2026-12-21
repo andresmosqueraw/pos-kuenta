@@ -82,6 +82,13 @@ export async function guardarProductoAction(_prev: AdminState, f: FormData) {
   }, 'Producto guardado');
 }
 
+export async function eliminarProductoAction(_prev: AdminState, f: FormData) {
+  return llamar('quitar_producto', {
+    p_restaurante_id: id(f.get('restauranteId')),
+    p_producto_id: id(f.get('productoId')),
+  }, 'Producto eliminado');
+}
+
 export async function activarSuscripcionAction(_prev: AdminState, f: FormData): Promise<AdminState> {
   const restauranteId = id(f.get('restauranteId'));
   const payerEmail = texto(f.get('payerEmail')).toLowerCase();

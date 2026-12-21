@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { tieneAccesoRestaurante } from '@/services/acceso.service';
+import { getRestaurantesPermitidos, tieneAccesoRestaurante } from '@/services/acceso.service';
 import { getCajaAbierta } from '@/services/caja.service';
+import { getMenuAdmin } from '@/services/menu-admin.service';
 import { getCategoriasConSlug, getProductosByRestaurante } from '@/services/producto.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { estadoCaja } from '@/utils/DiaTrabajo';
@@ -106,7 +107,13 @@ export default async function POSPage({
     );
   }
 
-  if (productos.length === 0) {
+  const esAdmin = (await getRestaurantesPermitidos())
+    .some(r => r.id === Number(restauranteId) && r.rol === 'admin');
+  const gestion = esAdmin
+    ? { restauranteId: Number(restauranteId), ...(await getMenuAdmin(Number(restauranteId))) }
+    : null;
+
+  if (productos.length === 0 && !gestion) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="text-center">
@@ -119,5 +126,5 @@ export default async function POSPage({
     );
   }
 
-  return <POSClient productos={productos} categorias={categorias} />;
+  return <POSClient productos={productos} categorias={categorias} gestion={gestion} />;
 }
