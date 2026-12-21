@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 
-export function DashboardHeader() {
+export function DashboardHeader({ titulo = 'Mesas y Domicilios' }: { titulo?: string }) {
   const { selectedRestaurant } = useRestaurant();
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -102,7 +102,7 @@ export function DashboardHeader() {
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbPage className="text-base font-bold sm:text-lg">
-                    Mesas y Domicilios
+                    {titulo}
                     {selectedRestaurant && (
                       <span className="ml-2">
                         -

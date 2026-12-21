@@ -1,6 +1,6 @@
 import type { SeccionDashboard } from '@/components/app-sidebar';
 import type { RestauranteConRol } from '@/types/database';
-import { AppSidebar } from '@/components/app-sidebar';
+import { AppSidebar, tituloSeccion } from '@/components/app-sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
@@ -27,7 +27,7 @@ export function DashboardShell({
           seccion={seccion}
         />
         <SidebarInset>
-          <DashboardHeader />
+          <DashboardHeader titulo={tituloSeccion(seccion)} />
           {children}
         </SidebarInset>
       </SidebarProvider>

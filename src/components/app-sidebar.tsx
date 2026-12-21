@@ -28,6 +28,10 @@ const secciones: { id: SeccionDashboard; title: string; path: string; soloAdmin?
   { id: 'administrar', title: 'Administrar local', path: '/dashboard/administrar', soloAdmin: true },
 ];
 
+export function tituloSeccion(seccion: SeccionDashboard): string {
+  return secciones.find(s => s.id === seccion)?.title ?? '';
+}
+
 export function AppSidebar({
   restaurantes,
   restauranteId,
