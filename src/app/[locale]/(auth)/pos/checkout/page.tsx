@@ -16,7 +16,8 @@ export default function CheckoutPage() {
   const searchParams = useSearchParams();
   const params = useParams<{ locale: string }>();
   const { cart, cartTotal, carritoId, isLoading } = useCart();
-  const [paymentMethod, setPaymentMethod] = useState('card');
+  // Sin método por defecto: el cajero debe elegir cómo paga el cliente para que el cierre de caja cuadre
+  const [paymentMethod, setPaymentMethod] = useState<'' | 'card' | 'cash'>('');
   const [cashReceived, setCashReceived] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -42,6 +43,11 @@ export default function CheckoutPage() {
 
     if (!carritoId || !restauranteId) {
       setPaymentError('Error interno: faltan datos del carrito. Recarga la página.');
+      return;
+    }
+
+    if (!paymentMethod) {
+      setPaymentError('Elige cómo paga el cliente: Nequi o efectivo.');
       return;
     }
 
@@ -248,7 +254,12 @@ export default function CheckoutPage() {
         <div>
           <h2 className="mb-4 text-xl font-semibold">Método de Pago</h2>
           <div className="rounded-lg border bg-card p-4">
-            <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
+            {!paymentMethod && (
+              <p className="mb-3 text-sm font-medium text-amber-600 dark:text-amber-400">
+                Elige cómo paga el cliente para continuar.
+              </p>
+            )}
+            <RadioGroup value={paymentMethod} onValueChange={v => setPaymentMethod(v as 'card' | 'cash')}>
               <div
                 className="flex cursor-pointer items-center space-x-2 rounded-md border p-3 transition-colors hover:bg-accent"
                 onClick={() => setPaymentMethod('card')}
@@ -383,10 +394,11 @@ export default function CheckoutPage() {
                 isProcessing
                 || isLoading
                 || !carritoId
+                || !paymentMethod
                 || (paymentMethod === 'cash' && (!cashReceived || !isValidCashAmount || cashReceivedNumber < total))
               }
             >
-              {isLoading ? 'Cargando carrito...' : isProcessing ? 'Procesando...' : 'Completar Pago'}
+              {isLoading ? 'Cargando carrito...' : isProcessing ? 'Procesando...' : !paymentMethod ? 'Elige el método de pago' : 'Completar Pago'}
             </Button>
           </div>
         </div>
