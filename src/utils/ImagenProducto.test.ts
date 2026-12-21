@@ -24,6 +24,11 @@ describe('asignarImagenAProducto', () => {
     expect(emojiDe('Cerveza Poker')).toBe('🍺');
   });
 
+  it('usa la foto propia del producto cuando la tiene', () => {
+    expect(asignarImagenAProducto('Arepa con doble queso y jamón', 79)).toBe('/products/fotos/p79.webp');
+    expect(asignarImagenAProducto('Pan', 999_999)).toMatch(/^data:image\/svg/);
+  });
+
   it('tiene una imagen genérica para nombres desconocidos', () => {
     expect(emojiDe('Producto nuevo raro')).toBe('🍽️');
   });

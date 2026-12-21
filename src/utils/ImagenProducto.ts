@@ -1,4 +1,6 @@
-// Imagen por defecto de cada producto según su nombre (sin dependencias del servidor)
+// Imagen por defecto de cada producto: su foto propia (por id) o, si no tiene, según su nombre
+
+import { PRODUCTOS_CON_FOTO } from './FotosProductos';
 
 function norm(s: string): string {
   return s
@@ -117,7 +119,10 @@ function ilustracion(emoji: string, fondo: Fondo): string {
  * Imagen por defecto del producto según su nombre: una foto que corresponda
  * o, si no hay, la ilustración con su emoji.
  */
-export function asignarImagenAProducto(nombreProducto: string, _productoId?: number): string {
+export function asignarImagenAProducto(nombreProducto: string, productoId?: number): string {
+  if (productoId !== undefined && PRODUCTOS_CON_FOTO.has(productoId)) {
+    return `/products/fotos/p${productoId}.webp`;
+  }
   const n = norm(nombreProducto);
   const regla = REGLAS_IMAGEN.find(r => r.patron.test(n));
   if (regla?.foto) {
