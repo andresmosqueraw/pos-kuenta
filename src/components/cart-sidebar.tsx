@@ -1,44 +1,81 @@
 'use client';
 
-import { Loader2, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { CreditCard, Loader2, Minus, Plus, ShoppingCart, Trash2, Wallet } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
 
 export default function CartSidebar() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ locale: string }>();
-  const { cart, removeFromCart, updateQuantity, cartTotal, itemCount, updatingItems } = useCart();
+  const { cart, removeFromCart, updateQuantity, cartTotal, itemCount, updatingItems, carritoId, isLoading } = useCart();
+  // Cobro en un toque: el método elegido aquí (efectivo por defecto) y el valor exacto
+  const [metodo, setMetodo] = useState<'cash' | 'card'>('cash');
+  const [cobrando, setCobrando] = useState(false);
+  const [errorPago, setErrorPago] = useState<string | null>(null);
 
-  const handleCheckout = () => {
-    const tipo = searchParams.get('tipo');
-    const id = searchParams.get('id');
-    const numero = searchParams.get('numero');
-    const clienteId = searchParams.get('clienteId');
-    const restauranteId = searchParams.get('restauranteId');
-
-    const checkoutParams = new URLSearchParams();
-    if (tipo) {
-      checkoutParams.set('tipo', tipo);
+  const parametrosPedido = () => {
+    const p = new URLSearchParams();
+    for (const clave of ['tipo', 'id', 'numero', 'clienteId', 'restauranteId']) {
+      const valor = searchParams.get(clave);
+      if (valor) {
+        p.set(clave, valor);
+      }
     }
-    if (id) {
-      checkoutParams.set('id', id);
-    }
-    if (numero) {
-      checkoutParams.set('numero', numero);
-    }
-    if (clienteId) {
-      checkoutParams.set('clienteId', clienteId);
-    }
-    if (restauranteId) {
-      checkoutParams.set('restauranteId', restauranteId);
-    }
-
-    const locale = params.locale ?? 'es';
-    router.push(`/${locale}/pos/checkout?${checkoutParams.toString()}`);
+    return p;
   };
+
+  /** Registra la venta de una vez: valor exacto y el método elegido. */
+  const handlePagar = async () => {
+    const restauranteId = searchParams.get('restauranteId');
+    const clienteId = searchParams.get('clienteId');
+    if (!carritoId || !restauranteId) {
+      setErrorPago('El pedido todavía se está guardando. Intenta de nuevo en un segundo.');
+      return;
+    }
+
+    setErrorPago(null);
+    setCobrando(true);
+    try {
+      const response = await fetch('/api/venta/crear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          carritoId,
+          restauranteId: Number(restauranteId),
+          clienteId: clienteId ? Number(clienteId) : null,
+          total: cartTotal,
+          dineroRecibido: cartTotal,
+          cambioDado: 0,
+          tipoDePedido: searchParams.get('tipo') === 'mesa' ? 'MESA' : 'DOMICILIO',
+          metodoPago: metodo === 'card' ? 'nequi' : 'efectivo',
+        }),
+      });
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || 'No se pudo registrar el pago');
+      }
+
+      const p = parametrosPedido();
+      p.set('metodo', metodo);
+      p.set('ventaId', String(result.venta.id));
+      router.push(`/${params.locale ?? 'es'}/pos/success?${p.toString()}`);
+    } catch (error) {
+      setErrorPago(error instanceof Error ? error.message : 'No se pudo registrar el pago');
+      setCobrando(false);
+    }
+  };
+
+  /** Pantalla de pago con teclado, solo cuando hay que calcular el cambio. */
+  const handleConCambio = () => {
+    router.push(`/${params.locale ?? 'es'}/pos/checkout?${parametrosPedido().toString()}`);
+  };
+
+  const ocupado = cobrando || isLoading || updatingItems.size > 0;
 
   return (
     <div className="flex w-100 flex-col border-l bg-background">
@@ -131,26 +168,59 @@ export default function CartSidebar() {
             )}
       </div>
 
-      <div className="border-t p-4">
-        <div className="mb-4 space-y-2">
-          <div className="flex justify-between">
-            <p>Subtotal</p>
-            <p>
-              $
-              {cartTotal.toFixed(2)}
-            </p>
-          </div>
-          <div className="flex justify-between font-medium">
-            <p>Total</p>
-            <p>
-              $
-              {cartTotal.toFixed(2)}
-            </p>
-          </div>
+      <div className="flex flex-col gap-3 border-t p-4">
+        <div className="flex items-center justify-between text-xl font-semibold">
+          <p>Total</p>
+          <p className="tabular-nums">{formatearPesos(cartTotal)}</p>
         </div>
-        <Button className="w-full" size="lg" disabled={cart.length === 0} onClick={handleCheckout}>
-          Pagar
+
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Método de pago">
+          <Button
+            type="button"
+            role="radio"
+            aria-checked={metodo === 'cash'}
+            variant={metodo === 'cash' ? 'default' : 'outline'}
+            className="h-12"
+            onClick={() => setMetodo('cash')}
+          >
+            <Wallet className="mr-1 size-4" />
+            Efectivo
+          </Button>
+          <Button
+            type="button"
+            role="radio"
+            aria-checked={metodo === 'card'}
+            variant={metodo === 'card' ? 'default' : 'outline'}
+            className="h-12"
+            onClick={() => setMetodo('card')}
+          >
+            <CreditCard className="mr-1 size-4" />
+            Nequi / tarjeta
+          </Button>
+        </div>
+
+        {errorPago && (
+          <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
+            {errorPago}
+          </p>
+        )}
+
+        <Button className="h-16 w-full text-xl" disabled={cart.length === 0 || ocupado} onClick={handlePagar}>
+          {cobrando
+            ? 'Cobrando…'
+            : `Pagar ${formatearPesos(cartTotal)} · ${metodo === 'card' ? 'Nequi' : 'Efectivo'}`}
         </Button>
+
+        {metodo === 'cash' && cart.length > 0 && (
+          <button
+            type="button"
+            className="text-sm text-muted-foreground underline underline-offset-4 disabled:opacity-50"
+            onClick={handleConCambio}
+            disabled={ocupado}
+          >
+            Pagar con billete grande (calcular cambio)
+          </button>
+        )}
       </div>
     </div>
   );
