@@ -91,17 +91,17 @@ export function DashboardHeader({ titulo = 'Mesas y Domicilios' }: { titulo?: st
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/50 backdrop-blur-sm">
       <div className="relative flex h-16 shrink-0 items-center gap-2 px-4">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <SidebarTrigger className="-ml-1" />
           <Separator
             orientation="vertical"
             className="mr-2 data-[orientation=vertical]:h-4"
           />
-          <div className="flex items-center gap-3">
-            <Breadcrumb>
+          <div className="flex min-w-0 items-center gap-3">
+            <Breadcrumb className="min-w-0">
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbPage className="text-base font-bold sm:text-lg">
+                  <BreadcrumbPage className="block truncate text-base font-bold sm:text-lg">
                     {titulo}
                     {selectedRestaurant && (
                       <span className="ml-2">
@@ -118,10 +118,10 @@ export function DashboardHeader({ titulo = 'Mesas y Domicilios' }: { titulo?: st
         </div>
 
         <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3">
-          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-500 sm:inline-block">
+          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-500 xl:inline-block">
             LIVE
           </span>
-          <h1 className="hidden text-xl font-bold tracking-tight text-foreground sm:block">Kuenta</h1>
+          <h1 className="hidden text-xl font-bold tracking-tight text-foreground xl:block">Kuenta</h1>
         </div>
 
         <div className="ml-auto flex items-center gap-4">
