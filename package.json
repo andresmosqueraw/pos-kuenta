@@ -44,6 +44,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cobe": "^0.6.5",
+    "exceljs": "^4.4.0",
     "framer-motion": "^12.23.26",
     "geist": "^1.5.1",
     "lucide-react": "^0.560.0",

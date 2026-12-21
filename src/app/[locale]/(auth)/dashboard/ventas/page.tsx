@@ -1,16 +1,18 @@
 import type { VentaDelDia, VentasDelDia } from '@/services/ventas.service';
-import { ChevronLeft, ChevronRight, MapPin, Table } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, MapPin, Table } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getVentasDelDia } from '@/services/ventas.service';
 import { diaTrabajo, esDiaValido, sumarDias } from '@/utils/DiaTrabajo';
 import { nombreMetodoPago } from '@/utils/MetodoPago';
 import { formatearPesos } from '@/utils/Moneda';
+import { SelectorDia } from './SelectorDia';
+
+const POR_PAGINA = 25;
 
 function nombreDia(dia: string) {
   return new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-CO', {
@@ -153,9 +155,9 @@ function MasVendidos({ productos }: { productos: VentasDelDia['productos'] }) {
 export default async function VentasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ restauranteId?: string; dia?: string }>;
+  searchParams: Promise<{ restauranteId?: string; dia?: string; pagina?: string }>;
 }) {
-  const { restauranteId, dia: diaParam } = await searchParams;
+  const { restauranteId, dia: diaParam, pagina: paginaParam } = await searchParams;
   const { restaurantes, seleccionado } = await resolverLocalSeleccionado(restauranteId);
 
   if (!seleccionado) {
@@ -166,6 +168,13 @@ export default async function VentasPage({
   const dia = esDiaValido(diaParam) && diaParam <= hoy ? diaParam : hoy;
   const datos = await getVentasDelDia(seleccionado.id, dia);
   const enlace = (d: string) => `/dashboard/ventas?restauranteId=${seleccionado.id}&dia=${d}`;
+  const enlacePagina = (p: number) => `${enlace(dia)}&pagina=${p}`;
+
+  const totalVentas = datos?.ventas.length ?? 0;
+  const paginas = Math.max(1, Math.ceil(totalVentas / POR_PAGINA));
+  const pagina = Math.min(paginas, Math.max(1, Math.floor(Number(paginaParam)) || 1));
+  const desde = (pagina - 1) * POR_PAGINA;
+  const ventasPagina = datos?.ventas.slice(desde, desde + POR_PAGINA) ?? [];
 
   const resumen = datos?.resumen;
   const promedio = resumen && resumen.num_ventas > 0 ? resumen.total / resumen.num_ventas : 0;
@@ -193,11 +202,7 @@ export default async function VentasPage({
             <Button asChild variant="outline" size="icon" aria-label="Día anterior">
               <Link href={enlace(sumarDias(dia, -1))}><ChevronLeft className="size-4" /></Link>
             </Button>
-            <form action="/dashboard/ventas" className="flex items-center gap-2">
-              <input type="hidden" name="restauranteId" value={seleccionado.id} />
-              <Input type="date" name="dia" defaultValue={dia} max={hoy} className="w-40" aria-label="Día" />
-              <Button type="submit" variant="outline">Ver</Button>
-            </form>
+            <SelectorDia key={dia} restauranteId={seleccionado.id} dia={dia} max={hoy} />
             {dia < hoy
               ? (
                   <Button asChild variant="outline" size="icon" aria-label="Día siguiente">
@@ -210,10 +215,16 @@ export default async function VentasPage({
                   </Button>
                 )}
             {dia !== hoy && (
-              <Button asChild>
+              <Button asChild variant="outline">
                 <Link href={enlace(hoy)}>Hoy</Link>
               </Button>
             )}
+            <Button asChild className="gap-2">
+              <a href={`/api/ventas/exportar?restauranteId=${seleccionado.id}&dia=${dia}`} download>
+                <Download className="size-4" />
+                Exportar a Excel
+              </a>
+            </Button>
           </div>
         </div>
 
@@ -268,8 +279,52 @@ export default async function VentasPage({
                       <CardTitle>Ventas del día</CardTitle>
                       <CardDescription>Toca una venta para ver qué se vendió.</CardDescription>
                     </CardHeader>
-                    <CardContent>
-                      <ListaVentas ventas={datos.ventas} />
+                    <CardContent className="flex flex-col gap-3">
+                      <ListaVentas ventas={ventasPagina} />
+                      {paginas > 1 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <span className="text-muted-foreground tabular-nums">
+                            {`Ventas ${desde + 1}–${desde + ventasPagina.length} de ${totalVentas}`}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {pagina > 1
+                              ? (
+                                  <Button asChild variant="outline" size="sm">
+                                    <Link href={enlacePagina(pagina - 1)} scroll={false}>
+                                      <ChevronLeft className="size-4" />
+                                      Anterior
+                                    </Link>
+                                  </Button>
+                                )
+                              : (
+                                  <Button variant="outline" size="sm" disabled>
+                                    <ChevronLeft className="size-4" />
+                                    Anterior
+                                  </Button>
+                                )}
+                            {Array.from({ length: paginas }, (_, i) => i + 1).map(p => (
+                              <Button key={p} asChild variant={p === pagina ? 'default' : 'ghost'} size="sm" className="w-9 tabular-nums">
+                                <Link href={enlacePagina(p)} scroll={false} aria-current={p === pagina ? 'page' : undefined}>{p}</Link>
+                              </Button>
+                            ))}
+                            {pagina < paginas
+                              ? (
+                                  <Button asChild variant="outline" size="sm">
+                                    <Link href={enlacePagina(pagina + 1)} scroll={false}>
+                                      Siguiente
+                                      <ChevronRight className="size-4" />
+                                    </Link>
+                                  </Button>
+                                )
+                              : (
+                                  <Button variant="outline" size="sm" disabled>
+                                    Siguiente
+                                    <ChevronRight className="size-4" />
+                                  </Button>
+                                )}
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                   <Card className="self-start">
