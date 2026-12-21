@@ -6,6 +6,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import {
   activarSuscripcionAction,
@@ -28,8 +29,6 @@ function Mensaje({ state }: { state: AdminState }) {
   }
   return null;
 }
-
-const selectClass = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs';
 
 export function ActivarSuscripcionForm({ restauranteId, email, texto }: { restauranteId: number; email?: string; texto: string }) {
   const [state, action, pending] = useActionState(activarSuscripcionAction, inicial);
@@ -156,15 +155,20 @@ export function ProductoForm({
           {producto && <input type="hidden" name="productoId" value={producto.id} />}
           <Input name="nombre" defaultValue={producto?.nombre} placeholder="Nombre del producto" required className="min-w-48 flex-1" aria-label="Nombre del producto" />
           <Input name="precio" inputMode="numeric" defaultValue={producto ? String(producto.precio) : ''} placeholder="Precio" required className="w-28" aria-label="Precio" />
-          <select name="categoriaId" defaultValue={producto?.categoriaId ?? categorias[0]?.id ?? ''} className={selectClass} aria-label="Categoría">
-            {producto && producto.categoriaId === null && <option value="">Sin categoría</option>}
-            {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
+          <Select name="categoriaId" defaultValue={String(producto ? (producto.categoriaId ?? 0) : (categorias[0]?.id ?? 0))}>
+            <SelectTrigger className="w-40" aria-label="Categoría">
+              <SelectValue placeholder="Categoría" />
+            </SelectTrigger>
+            <SelectContent>
+              {producto && producto.categoriaId === null && <SelectItem value="0">Sin categoría</SelectItem>}
+              {categorias.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.nombre}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <label className="flex items-center gap-1 text-sm">
-            <input type="checkbox" name="disponible" defaultChecked={producto?.disponible ?? true} />
+            <input type="checkbox" name="disponible" defaultChecked={producto?.disponible ?? true} className="size-4 accent-primary" />
             Disponible
           </label>
-          <Button type="submit" size="sm" variant={nuevo ? 'default' : 'outline'} disabled={pending}>
+          <Button type="submit" size="sm" disabled={pending}>
             {pending ? 'Guardando…' : nuevo ? 'Agregar' : 'Guardar'}
           </Button>
         </form>
