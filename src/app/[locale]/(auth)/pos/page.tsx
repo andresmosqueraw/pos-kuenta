@@ -1,5 +1,8 @@
 import Link from 'next/link';
+import { CajaRapida } from '@/components/caja/CajaRapida';
+import { Button } from '@/components/ui/button';
 import { getRestaurantesPermitidos, tieneAccesoRestaurante } from '@/services/acceso.service';
+import { getDatosCajaRapida } from '@/services/caja-rapida.service';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getMenuAdmin } from '@/services/menu-admin.service';
 import { getCategoriasConSlug, getProductosByRestaurante } from '@/services/producto.service';
@@ -68,39 +71,32 @@ export default async function POSPage({
     );
   }
 
-  if (!caja) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold">Caja cerrada</h1>
-          <p className="text-muted-foreground">Abre la caja de este local para poder vender</p>
-          <Link
-            href={`/dashboard/caja?restauranteId=${restauranteId}`}
-            className="mt-4 inline-block underline underline-offset-4"
-          >
-            Ir a abrir caja
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const estado = caja ? estadoCaja(caja) : null;
 
-  if (estadoCaja(caja).vencida) {
+  if (!caja || estado?.vencida) {
+    const datosCaja = await getDatosCajaRapida(Number(restauranteId), caja);
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold">Cierra la caja de ayer</h1>
+      <div className="flex h-screen items-center justify-center bg-background p-6">
+        <div className="flex max-w-md flex-col items-center gap-4 text-center">
+          <h1 className="text-2xl font-bold">{caja ? 'Cierra la caja de ayer' : 'Caja cerrada'}</h1>
           <p className="text-muted-foreground">
-            La caja abierta es de un día anterior (desde
-            {' '}
-            {formatearFechaHora(caja.abierta_en)}
-            ). Ciérrala contando el efectivo y abre la de hoy para seguir vendiendo.
+            {caja
+              ? `La caja abierta es de un día anterior (desde ${formatearFechaHora(caja.abierta_en)}). Ciérrala y abre la de hoy para seguir vendiendo.`
+              : 'Abre la caja de este local para poder vender.'}
           </p>
-          <Link
-            href={`/dashboard/caja?restauranteId=${restauranteId}`}
-            className="mt-4 inline-block underline underline-offset-4"
+          <CajaRapida
+            restauranteId={Number(restauranteId)}
+            ultimaBase={datosCaja.ultimaBase}
+            caja={datosCaja.cajaParaCerrar}
+            abrirDespues
+            abiertoInicial
           >
-            Ir a cerrar caja
+            <Button size="lg" className="h-14 px-8 text-lg">
+              {caja ? 'Cerrar y abrir la de hoy' : 'Abrir caja'}
+            </Button>
+          </CajaRapida>
+          <Link href={`/dashboard?restauranteId=${restauranteId}`} className="text-sm text-muted-foreground underline underline-offset-4">
+            Volver a mesas
           </Link>
         </div>
       </div>

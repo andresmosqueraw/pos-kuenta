@@ -1,16 +1,21 @@
+import type { DatosCajaRapida } from '@/services/caja-rapida.service';
 import type { CajaSesion } from '@/types/database';
 import { AlertTriangle, Lock, LockOpen } from 'lucide-react';
 import Link from 'next/link';
+import { CajaRapida } from '@/components/caja/CajaRapida';
+import { Button } from '@/components/ui/button';
 import { estadoCaja } from '@/utils/DiaTrabajo';
 import { formatearFechaHora } from '@/utils/Moneda';
 
 export function CajaEstadoBanner({
   caja,
   restauranteId,
+  datos,
   soloAvisos = false,
 }: {
   caja: CajaSesion | null;
   restauranteId: number;
+  datos: DatosCajaRapida;
   /** Mostrar solo cuando hay algo que avisar (caja vencida o abierta hace mucho). */
   soloAvisos?: boolean;
 }) {
@@ -24,8 +29,8 @@ export function CajaEstadoBanner({
         <div
           className={
             estado.vencida
-              ? 'flex items-center justify-between gap-3 rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-2 text-sm'
-              : 'flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm'
+              ? 'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-2 text-sm'
+              : 'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm'
           }
         >
           <span className={`flex items-center gap-2 ${estado.vencida ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
@@ -34,9 +39,16 @@ export function CajaEstadoBanner({
               ? `La caja es de un día anterior (abierta el ${formatearFechaHora(caja.abierta_en)}). No se puede vender hasta cerrarla y abrir la de hoy.`
               : `La caja lleva ${estado.horasAbierta} horas abierta (desde ${formatearFechaHora(caja.abierta_en)}). Ciérrala al terminar el día.`}
           </span>
-          <Link href={href} className="shrink-0 font-medium underline underline-offset-4">
-            Cerrar caja
-          </Link>
+          <CajaRapida
+            restauranteId={restauranteId}
+            ultimaBase={datos.ultimaBase}
+            caja={datos.cajaParaCerrar}
+            abrirDespues={estado.vencida}
+          >
+            <Button size="lg" variant={estado.vencida ? 'default' : 'outline'} className="shrink-0">
+              {estado.vencida ? 'Cerrar y abrir la de hoy' : 'Cerrar caja'}
+            </Button>
+          </CajaRapida>
         </div>
       );
     }
@@ -61,14 +73,14 @@ export function CajaEstadoBanner({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm">
       <span className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
         <Lock className="size-4" />
         La caja está cerrada: no se pueden registrar ventas.
       </span>
-      <Link href={href} className="font-medium underline underline-offset-4">
-        Abrir caja
-      </Link>
+      <CajaRapida restauranteId={restauranteId} ultimaBase={datos.ultimaBase}>
+        <Button size="lg" className="shrink-0">Abrir caja</Button>
+      </CajaRapida>
     </div>
   );
 }

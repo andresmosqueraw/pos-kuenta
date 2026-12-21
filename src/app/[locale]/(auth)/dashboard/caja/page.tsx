@@ -1,14 +1,16 @@
 import type { CajaSesion } from '@/types/database';
+import { CajaRapida } from '@/components/caja/CajaRapida';
 import { CajaEstadoBanner } from '@/components/CajaEstadoBanner';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { getDatosCajaRapida } from '@/services/caja-rapida.service';
 import { getCajaAbierta, getHistorialCajas, getResumenCaja } from '@/services/caja.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
-import { AbrirCajaForm, CerrarCajaForm } from './CajaForms';
 
 const nombresMetodo: Record<string, string> = {
   efectivo: 'Efectivo',
@@ -118,7 +120,10 @@ export default async function CajaPage({
     getHistorialCajas(seleccionado.id),
     getResumenSuscripcion(seleccionado.id),
   ]);
-  const resumen = caja ? await getResumenCaja(caja.id) : null;
+  const [resumen, datosCaja] = await Promise.all([
+    caja ? getResumenCaja(caja.id) : Promise.resolve(null),
+    getDatosCajaRapida(seleccionado.id, caja),
+  ]);
 
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="caja">
@@ -130,7 +135,7 @@ export default async function CajaPage({
         </h1>
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
 
-        {caja && <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} soloAvisos />}
+        {caja && <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} datos={datosCaja} soloAvisos />}
 
         {caja
           ? (
@@ -166,10 +171,14 @@ export default async function CajaPage({
                     <CardDescription>Cuenta el efectivo y escríbelo. El sistema calcula si sobra o falta.</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <CerrarCajaForm
-                      cajaId={caja.id}
-                      efectivoEsperado={Number(resumen?.efectivo_esperado ?? caja.monto_inicial)}
-                    />
+                    <CajaRapida
+                      restauranteId={seleccionado.id}
+                      ultimaBase={datosCaja.ultimaBase}
+                      caja={datosCaja.cajaParaCerrar}
+                      abrirDespues={datosCaja.cajaParaCerrar?.vencida}
+                    >
+                      <Button size="lg" className="h-14 w-full text-lg">Cerrar caja</Button>
+                    </CajaRapida>
                   </CardContent>
                 </Card>
               </div>
@@ -186,7 +195,9 @@ export default async function CajaPage({
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <AbrirCajaForm restauranteId={seleccionado.id} />
+                  <CajaRapida restauranteId={seleccionado.id} ultimaBase={datosCaja.ultimaBase}>
+                    <Button size="lg" className="h-14 w-full text-lg">Abrir caja</Button>
+                  </CajaRapida>
                 </CardContent>
               </Card>
             )}

@@ -40,6 +40,19 @@ export async function getResumenCaja(cajaId: number): Promise<ResumenCaja | null
   };
 }
 
+/** Base (efectivo inicial) de la última caja del local, para sugerirla al abrir. */
+export async function getUltimaBase(restauranteId: number): Promise<number | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('caja_sesion')
+    .select('monto_inicial')
+    .eq('restaurante_id', restauranteId)
+    .order('abierta_en', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data ? Number(data.monto_inicial) : null;
+}
+
 export async function getHistorialCajas(restauranteId: number, limite = 10): Promise<CajaSesion[]> {
   const supabase = await createClient();
 

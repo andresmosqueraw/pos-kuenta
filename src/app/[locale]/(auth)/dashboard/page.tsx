@@ -3,6 +3,7 @@ import { DashboardContent } from '@/components/DashboardContent';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
+import { getDatosCajaRapida } from '@/services/caja-rapida.service';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import {
@@ -35,11 +36,13 @@ export default async function Page({
     getResumenSuscripcion(seleccionado.id),
   ]);
 
+  const datosCaja = await getDatosCajaRapida(seleccionado.id, caja);
+
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="mesas">
       <div className="flex flex-col gap-2 px-6 pt-6">
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
-        <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} />
+        <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} datos={datosCaja} />
       </div>
       <DashboardContent
         todasLasMesas={mesas}
