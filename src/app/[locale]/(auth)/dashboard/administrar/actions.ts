@@ -89,6 +89,15 @@ export async function eliminarProductoAction(_prev: AdminState, f: FormData) {
   }, 'Producto eliminado');
 }
 
+/** Guarda la foto ya subida al bucket "productos" (o la quita con null). */
+export async function cambiarImagenProductoAction(restauranteId: number, productoId: number, url: string | null) {
+  return llamar('cambiar_imagen_producto', {
+    p_restaurante_id: restauranteId,
+    p_producto_id: productoId,
+    p_imagen_url: url,
+  }, url ? 'Foto guardada' : 'Foto quitada');
+}
+
 export async function activarSuscripcionAction(_prev: AdminState, f: FormData): Promise<AdminState> {
   const restauranteId = id(f.get('restauranteId'));
   const payerEmail = texto(f.get('payerEmail')).toLowerCase();

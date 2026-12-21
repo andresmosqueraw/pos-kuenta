@@ -170,6 +170,7 @@ export async function getProductosByRestaurante(
       producto_id,
       precio_venta,
       disponible,
+      imagen_url,
       producto:producto_id (
         id,
         nombre,
@@ -262,7 +263,7 @@ export async function getProductosByRestaurante(
         id: producto.id,
         name: producto.nombre,
         price: precio,
-        image: asignarImagenAProducto(producto.nombre, producto.id),
+        image: item.imagen_url ?? asignarImagenAProducto(producto.nombre, producto.id),
         category: categoriaSlug,
         productoRestauranteId: item.id,
       };

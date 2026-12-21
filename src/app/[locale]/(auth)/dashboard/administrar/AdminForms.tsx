@@ -17,6 +17,7 @@ import {
   guardarCategoriaAction,
   guardarProductoAction,
 } from './actions';
+import { FotoProducto } from './FotoProducto';
 
 const inicial: AdminState = {};
 
@@ -133,7 +134,7 @@ export function CategoriaForm({
   );
 }
 
-type ProductoEditable = { id: number; nombre: string; precio: number; categoriaId: number | null; disponible: boolean };
+type ProductoEditable = { id: number; nombre: string; precio: number; categoriaId: number | null; disponible: boolean; imagen?: string; imagenPropia?: boolean };
 
 export function ProductoForm({
   restauranteId,
@@ -150,6 +151,15 @@ export function ProductoForm({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
+        {producto?.imagen && (
+          <FotoProducto
+            restauranteId={restauranteId}
+            productoId={producto.id}
+            nombre={producto.nombre}
+            imagen={producto.imagen}
+            imagenPropia={!!producto.imagenPropia}
+          />
+        )}
         <form action={action} className="flex flex-1 flex-wrap items-center gap-2">
           <input type="hidden" name="restauranteId" value={restauranteId} />
           {producto && <input type="hidden" name="productoId" value={producto.id} />}

@@ -75,7 +75,7 @@ export function GestionProductos({ restauranteId, categorias, productos }: Gesti
           <div className="flex flex-col gap-3">
             {filtrados.map(p => (
               <ProductoForm
-                key={`${p.id}-${p.nombre}-${p.precio}-${p.categoriaId}-${p.disponible}`}
+                key={`${p.id}-${p.nombre}-${p.precio}-${p.categoriaId}-${p.disponible}-${p.imagen}`}
                 restauranteId={restauranteId}
                 categorias={categoriasSelect}
                 producto={p}

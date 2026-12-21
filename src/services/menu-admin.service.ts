@@ -1,7 +1,17 @@
 import { createClient } from '@/libs/supabase/server';
+import { asignarImagenAProducto } from '@/services/producto.service';
 
 export type CategoriaAdmin = { id: number; nombre: string; orden: number | null; visible: boolean | null };
-export type ProductoAdmin = { id: number; nombre: string; precio: number; categoriaId: number | null; disponible: boolean };
+export type ProductoAdmin = {
+  id: number;
+  nombre: string;
+  precio: number;
+  categoriaId: number | null;
+  disponible: boolean;
+  /** Foto que se ve en el POS (la propia o la asignada por nombre). */
+  imagen: string;
+  imagenPropia: boolean;
+};
 
 /** Categorías y productos de un local para editarlos (incluye los no disponibles, no los eliminados). */
 export async function getMenuAdmin(restauranteId: number): Promise<{ categorias: CategoriaAdmin[]; productos: ProductoAdmin[] }> {
@@ -14,7 +24,7 @@ export async function getMenuAdmin(restauranteId: number): Promise<{ categorias:
       .order('orden', { nullsFirst: false }),
     supabase
       .from('producto_restaurante')
-      .select('producto_id, precio_venta, disponible, producto:producto_id (nombre, precio)')
+      .select('producto_id, precio_venta, disponible, imagen_url, producto:producto_id (nombre, precio)')
       .eq('restaurante_id', restauranteId)
       .eq('eliminado', false),
   ]);
@@ -39,6 +49,8 @@ export async function getMenuAdmin(restauranteId: number): Promise<{ categorias:
       precio: Number(p.precio_venta ?? prod?.precio ?? 0),
       categoriaId: catDeProducto.get(p.producto_id as number) ?? null,
       disponible: p.disponible !== false,
+      imagen: (p.imagen_url as string | null) ?? asignarImagenAProducto((prod?.nombre as string) ?? '', p.producto_id as number),
+      imagenPropia: !!p.imagen_url,
     };
   });
 
