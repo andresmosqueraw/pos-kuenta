@@ -3,12 +3,14 @@
 import type { GestionProductosDatos } from './components/GestionProductos';
 import type { Product } from './context/cart-context';
 import type { CategoriaConSlug } from '@/services/producto.service';
-import { MapPin, Search, Table } from 'lucide-react';
+import { MapPin, Receipt, Search, Table } from 'lucide-react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import CartSidebar from '@/components/cart-sidebar';
 import CategorySidebar from '@/components/category-sidebar';
 import ProductGrid from '@/components/product-grid';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { GestionProductos } from './components/GestionProductos';
@@ -160,6 +162,14 @@ export function POSClient({
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-bold">Punto de Venta</h1>
             <div className="flex items-center gap-2">
+              {restauranteId && (
+                <Button asChild variant="outline" className="gap-2">
+                  <Link href={`/dashboard/ventas?restauranteId=${restauranteId}`} target="_blank" title="Abre las ventas en otra pestaña sin perder el pedido">
+                    <Receipt className="size-4" />
+                    Ventas
+                  </Link>
+                </Button>
+              )}
               {gestion && <GestionProductos {...gestion} />}
               <div className="relative w-64">
                 <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />

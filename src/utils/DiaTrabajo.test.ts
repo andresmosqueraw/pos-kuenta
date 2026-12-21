@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diaTrabajo, estadoCaja } from './DiaTrabajo';
+import { diaTrabajo, esDiaValido, estadoCaja, sumarDias } from './DiaTrabajo';
 
 describe('diaTrabajo', () => {
   it('una venta a la 1 a. m. cuenta para la noche anterior', () => {
@@ -25,5 +25,18 @@ describe('estadoCaja', () => {
 
   it('al día siguiente queda vencida', () => {
     expect(estadoCaja(caja, new Date('2026-12-21T11:00:00-05:00')).vencida).toBe(true);
+  });
+});
+
+describe('sumarDias', () => {
+  it('cruza meses y años', () => {
+    expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01');
+    expect(sumarDias('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it('valida el formato', () => {
+    expect(esDiaValido('2026-12-20')).toBe(true);
+    expect(esDiaValido('20-12-2026')).toBe(false);
+    expect(esDiaValido(undefined)).toBe(false);
   });
 });

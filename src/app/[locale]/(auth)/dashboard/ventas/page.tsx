@@ -1,0 +1,289 @@
+import type { VentaDelDia, VentasDelDia } from '@/services/ventas.service';
+import { ChevronLeft, ChevronRight, MapPin, Table } from 'lucide-react';
+import Link from 'next/link';
+import { DashboardShell } from '@/components/DashboardShell';
+import { SinAccesoLocal } from '@/components/SinAccesoLocal';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
+import { getVentasDelDia } from '@/services/ventas.service';
+import { diaTrabajo, esDiaValido, sumarDias } from '@/utils/DiaTrabajo';
+import { nombreMetodoPago } from '@/utils/MetodoPago';
+import { formatearPesos } from '@/utils/Moneda';
+
+function nombreDia(dia: string) {
+  return new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-CO', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function hora(iso: string) {
+  return new Date(iso).toLocaleTimeString('es-CO', {
+    timeZone: 'America/Bogota',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function Dato({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: React.ReactNode }) {
+  return (
+    <Card className="gap-2 py-4">
+      <CardHeader className="px-4">
+        <CardDescription>{titulo}</CardDescription>
+        {valor && <CardTitle className="text-2xl tabular-nums">{valor}</CardTitle>}
+      </CardHeader>
+      {detalle && <CardContent className="px-4 text-sm text-muted-foreground">{detalle}</CardContent>}
+    </Card>
+  );
+}
+
+function Pedido({ venta }: { venta: VentaDelDia }) {
+  if (venta.tipo === 'MESA') {
+    return (
+      <span className="flex items-center gap-1.5">
+        <Table className="size-4 text-emerald-500" />
+        Mesa
+        {' '}
+        {venta.mesa ?? '—'}
+      </span>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1.5">
+      <MapPin className="size-4 text-blue-500" />
+      Domicilio
+      {venta.cliente && ` · ${venta.cliente}`}
+    </span>
+  );
+}
+
+function ListaVentas({ ventas }: { ventas: VentaDelDia[] }) {
+  if (ventas.length === 0) {
+    return <p className="text-sm text-muted-foreground">No hubo ventas este día.</p>;
+  }
+  return (
+    <div className="divide-y rounded-md border">
+      {ventas.map(v => (
+        <details key={v.id} className="group">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50">
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+            <span className="w-20 shrink-0 text-muted-foreground tabular-nums">{hora(v.momento)}</span>
+            <span className="min-w-0 flex-1 truncate"><Pedido venta={v} /></span>
+            <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground sm:inline">
+              {nombreMetodoPago(v.metodo_pago)}
+            </span>
+            <span className="w-28 shrink-0 text-right font-medium tabular-nums">{formatearPesos(v.total)}</span>
+          </summary>
+          <div className="bg-muted/30 px-10 py-3 text-sm">
+            <table className="w-full">
+              <tbody>
+                {v.items.map((item, i) => (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <tr key={i}>
+                    <td className="py-0.5 pr-3 text-muted-foreground tabular-nums">
+                      {item.cantidad}
+                      ×
+                    </td>
+                    <td className="w-full py-0.5">{item.nombre}</td>
+                    <td className="py-0.5 pl-3 text-right whitespace-nowrap tabular-nums">{formatearPesos(item.subtotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 border-t pt-2 text-xs text-muted-foreground">
+              <span>
+                Venta #
+                {v.id}
+              </span>
+              <span>{nombreMetodoPago(v.metodo_pago)}</span>
+              {v.metodo_pago === 'efectivo' && (
+                <>
+                  <span>
+                    Recibido
+                    {' '}
+                    {formatearPesos(v.dinero_recibido)}
+                  </span>
+                  <span>
+                    Cambio
+                    {' '}
+                    {formatearPesos(v.cambio_dado)}
+                  </span>
+                </>
+              )}
+              {v.direccion && <span>{v.direccion}</span>}
+            </div>
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function MasVendidos({ productos }: { productos: VentasDelDia['productos'] }) {
+  if (productos.length === 0) {
+    return <p className="text-sm text-muted-foreground">Sin productos vendidos.</p>;
+  }
+  return (
+    <table className="w-full text-sm">
+      <thead className="text-left text-muted-foreground">
+        <tr>
+          <th className="py-1.5 font-medium">Producto</th>
+          <th className="py-1.5 text-right font-medium">Cant.</th>
+          <th className="py-1.5 text-right font-medium">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {productos.map(p => (
+          <tr key={p.nombre} className="border-t">
+            <td className="py-1.5 pr-2">{p.nombre}</td>
+            <td className="py-1.5 text-right tabular-nums">{p.cantidad}</td>
+            <td className="py-1.5 pl-2 text-right whitespace-nowrap tabular-nums">{formatearPesos(p.total)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default async function VentasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ restauranteId?: string; dia?: string }>;
+}) {
+  const { restauranteId, dia: diaParam } = await searchParams;
+  const { restaurantes, seleccionado } = await resolverLocalSeleccionado(restauranteId);
+
+  if (!seleccionado) {
+    return <SinAccesoLocal email={await getEmailActual()} />;
+  }
+
+  const hoy = diaTrabajo(new Date());
+  const dia = esDiaValido(diaParam) && diaParam <= hoy ? diaParam : hoy;
+  const datos = await getVentasDelDia(seleccionado.id, dia);
+  const enlace = (d: string) => `/dashboard/ventas?restauranteId=${seleccionado.id}&dia=${d}`;
+
+  const resumen = datos?.resumen;
+  const promedio = resumen && resumen.num_ventas > 0 ? resumen.total / resumen.num_ventas : 0;
+  const porMetodo = Object.entries(resumen?.por_metodo ?? {}).sort((a, b) => b[1] - a[1]);
+  const porTipo = resumen?.por_tipo ?? {};
+
+  return (
+    <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="ventas">
+      <div className="flex flex-1 flex-col gap-6 p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold">
+              Ventas ·
+              {' '}
+              {seleccionado.nombre}
+            </h1>
+            <p className="text-sm text-muted-foreground first-letter:uppercase">
+              {nombreDia(dia)}
+              {dia === hoy && ' (hoy)'}
+              {' · de 5:00 a. m. a 4:59 a. m.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="icon" aria-label="Día anterior">
+              <Link href={enlace(sumarDias(dia, -1))}><ChevronLeft className="size-4" /></Link>
+            </Button>
+            <form action="/dashboard/ventas" className="flex items-center gap-2">
+              <input type="hidden" name="restauranteId" value={seleccionado.id} />
+              <Input type="date" name="dia" defaultValue={dia} max={hoy} className="w-40" aria-label="Día" />
+              <Button type="submit" variant="outline">Ver</Button>
+            </form>
+            {dia < hoy
+              ? (
+                  <Button asChild variant="outline" size="icon" aria-label="Día siguiente">
+                    <Link href={enlace(sumarDias(dia, 1))}><ChevronRight className="size-4" /></Link>
+                  </Button>
+                )
+              : (
+                  <Button variant="outline" size="icon" disabled aria-label="Día siguiente">
+                    <ChevronRight className="size-4" />
+                  </Button>
+                )}
+            {dia !== hoy && (
+              <Button asChild>
+                <Link href={enlace(hoy)}>Hoy</Link>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {!datos
+          ? <p className="text-sm text-destructive">No se pudieron cargar las ventas. Recarga la página.</p>
+          : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <Dato titulo="Total vendido" valor={formatearPesos(resumen?.total)} />
+                  <Dato
+                    titulo="Ventas"
+                    valor={String(resumen?.num_ventas ?? 0)}
+                    detalle={(
+                      <>
+                        Promedio por venta
+                        {' '}
+                        {formatearPesos(promedio)}
+                      </>
+                    )}
+                  />
+                  <Dato
+                    titulo="Por método de pago"
+                    valor={porMetodo.length ? '' : formatearPesos(0)}
+                    detalle={porMetodo.length > 0 && (
+                      <div className="flex flex-col gap-0.5 text-foreground">
+                        {porMetodo.map(([metodo, total]) => (
+                          <div key={metodo} className="flex justify-between gap-2">
+                            <span className="text-muted-foreground">{nombreMetodoPago(metodo)}</span>
+                            <span className="font-medium tabular-nums">{formatearPesos(total)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  />
+                  <Dato
+                    titulo="Mesas / domicilios"
+                    valor={`${porTipo.MESA?.num ?? 0} / ${porTipo.DOMICILIO?.num ?? 0}`}
+                    detalle={(
+                      <>
+                        {formatearPesos(porTipo.MESA?.total)}
+                        {' en mesas · '}
+                        {formatearPesos(porTipo.DOMICILIO?.total)}
+                        {' en domicilios'}
+                      </>
+                    )}
+                  />
+                </div>
+
+                <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Ventas del día</CardTitle>
+                      <CardDescription>Toca una venta para ver qué se vendió.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <ListaVentas ventas={datos.ventas} />
+                    </CardContent>
+                  </Card>
+                  <Card className="self-start">
+                    <CardHeader>
+                      <CardTitle>Más vendidos</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <MasVendidos productos={datos.productos} />
+                    </CardContent>
+                  </Card>
+                </div>
+              </>
+            )}
+      </div>
+    </DashboardShell>
+  );
+}

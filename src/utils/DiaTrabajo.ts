@@ -27,3 +27,14 @@ export function estadoCaja(caja: Pick<CajaSesion, 'abierta_en' | 'dia_trabajo'>,
     horasAbierta,
   };
 }
+
+/** Suma días a una fecha YYYY-MM-DD. */
+export function sumarDias(dia: string, dias: number): string {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+export function esDiaValido(dia: string | undefined): dia is string {
+  return !!dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) && !Number.isNaN(new Date(`${dia}T12:00:00Z`).getTime());
+}
