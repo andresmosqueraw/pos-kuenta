@@ -19,6 +19,8 @@ type Restaurante = {
 
 type PrintError = 'not-installed' | 'no-printer' | 'error' | null;
 
+const SEGUNDOS_VOLVER = 3;
+
 export default function SuccessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -30,6 +32,7 @@ export default function SuccessPage() {
   const ventaId = searchParams.get('ventaId');
   const mesaNumero = searchParams.get('numero');
   const restauranteId = searchParams.get('restauranteId');
+  const metodo = searchParams.get('metodo');
 
   const [receiptNumber] = useState(() => ventaId ?? String(Date.now()));
   const [date] = useState(() =>
@@ -44,6 +47,8 @@ export default function SuccessPage() {
   const [restaurante, setRestaurante] = useState<Restaurante | null>(null);
   const [printError, setPrintError] = useState<PrintError>(null);
   const [printing, setPrinting] = useState(false);
+  // Volver solo a las mesas: el cobro queda en Pagar → Confirmar. Tocar la pantalla lo detiene.
+  const [segundos, setSegundos] = useState<number | null>(SEGUNDOS_VOLVER);
 
   useEffect(() => {
     if (!restauranteId) {
@@ -79,7 +84,21 @@ export default function SuccessPage() {
       : `/${locale}/dashboard`);
   };
 
+  useEffect(() => {
+    if (segundos === null) {
+      return;
+    }
+    if (segundos <= 0) {
+      handleBackToDashboard();
+      return;
+    }
+    const t = setTimeout(() => setSegundos(s => (s === null ? null : s - 1)), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segundos]);
+
   const handlePrint = async () => {
+    setSegundos(null);
     setPrintError(null);
     setPrinting(true);
     const result = await print({ restaurante, cart, total, receiptNumber, date, mesaNumero });
@@ -205,7 +224,11 @@ export default function SuccessPage() {
         <div className="my-3 border-t border-dashed border-black" />
 
         <div className="text-center text-xs">
-          <p>Forma de pago: Efectivo</p>
+          <p>
+            Forma de pago:
+            {' '}
+            {metodo === 'card' ? 'Nequi / tarjeta' : 'Efectivo'}
+          </p>
           <p>¡Gracias por su compra!</p>
         </div>
       </div>
@@ -259,9 +282,14 @@ export default function SuccessPage() {
           </div>
         )}
 
-        <Button onClick={handleBackToDashboard} className="mx-auto w-[80mm]">
-          Volver a las mesas
+        <Button onClick={handleBackToDashboard} className="mx-auto h-14 w-[80mm] text-lg">
+          {segundos === null ? 'Volver a las mesas' : `Volviendo a las mesas en ${segundos}…`}
         </Button>
+        {segundos !== null && (
+          <button type="button" className="mx-auto text-sm text-muted-foreground underline underline-offset-4" onClick={() => setSegundos(null)}>
+            Quedarme aquí
+          </button>
+        )}
       </div>
     </div>
   );

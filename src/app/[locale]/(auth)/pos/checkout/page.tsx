@@ -3,22 +3,24 @@
 import { ArrowLeft, CreditCard, MapPin, Table, Wallet } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
+
+import { cn } from '@/lib/utils';
+import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../context/cart-context';
+
+const BILLETES = [20_000, 50_000, 100_000];
 
 export default function CheckoutPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ locale: string }>();
   const { cart, cartTotal, carritoId, isLoading } = useCart();
-  // Sin método por defecto: el cajero debe elegir cómo paga el cliente para que el cierre de caja cuadre
-  const [paymentMethod, setPaymentMethod] = useState<'' | 'card' | 'cash'>('');
-  const [cashReceived, setCashReceived] = useState('');
+  // Cobro rápido: efectivo y el valor exacto por defecto (Pagar → Confirmar)
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('cash');
+  // null = paga exacto (el total); un texto = con cuánto pagó, para calcular el cambio
+  const [cashReceived, setCashReceived] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
@@ -31,12 +33,16 @@ export default function CheckoutPage() {
 
   const total = cartTotal;
 
-  // Validar y calcular cambio solo si el valor es un número válido
-  const cashReceivedNumber = cashReceived ? Number.parseFloat(cashReceived) : Number.NaN;
-  const isValidCashAmount = !Number.isNaN(cashReceivedNumber) && Number.isFinite(cashReceivedNumber);
-  const change = paymentMethod === 'cash' && isValidCashAmount
-    ? Math.max(0, cashReceivedNumber - total)
-    : 0;
+  const cashReceivedNumber = cashReceived === null ? total : Number(cashReceived);
+  const change = paymentMethod === 'cash' ? Math.max(0, cashReceivedNumber - total) : 0;
+  const montoSuficiente = paymentMethod !== 'cash' || cashReceivedNumber >= total;
+
+  const escribir = (tecla: string) => {
+    setCashReceived((prev) => {
+      const siguiente = `${prev ?? ''}${tecla}`.replace(/^0+(?=\d)/, '');
+      return siguiente.length > 9 ? prev : siguiente;
+    });
+  };
 
   const handlePayment = async () => {
     setPaymentError(null);
@@ -46,33 +52,15 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!paymentMethod) {
-      setPaymentError('Elige cómo paga el cliente: Nequi o efectivo.');
+    if (!montoSuficiente) {
+      setPaymentError('El dinero recibido debe ser mayor o igual al total.');
       return;
-    }
-
-    if (paymentMethod === 'cash') {
-      if (!cashReceived || cashReceived.trim() === '') {
-        setPaymentError('Ingresa el monto recibido.');
-        return;
-      }
-      const cashValue = Number.parseFloat(cashReceived);
-      if (Number.isNaN(cashValue) || !Number.isFinite(cashValue)) {
-        setPaymentError('Ingresa un número válido.');
-        return;
-      }
-      if (cashValue < total) {
-        setPaymentError('El dinero recibido debe ser mayor o igual al total.');
-        return;
-      }
     }
 
     setIsProcessing(true);
 
     try {
-      const dineroRecibido = paymentMethod === 'cash'
-        ? Number.parseFloat(cashReceived)
-        : total;
+      const dineroRecibido = paymentMethod === 'cash' ? cashReceivedNumber : total;
 
       const tipoDePedido = tipo === 'mesa' ? 'MESA' : 'DOMICILIO';
       const locale = params.locale ?? 'es';
@@ -222,18 +210,12 @@ export default function CheckoutPage() {
                 <div>
                   <p className="font-medium">{item.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    $
-                    {item.price.toFixed(2)}
-                    {' '}
-                    ×
-                    {' '}
+                    {formatearPesos(item.price)}
+                    {' × '}
                     {item.quantity}
                   </p>
                 </div>
-                <p className="font-medium">
-                  $
-                  {(item.price * item.quantity).toFixed(2)}
-                </p>
+                <p className="font-medium">{formatearPesos(item.price * item.quantity)}</p>
               </div>
             ))}
 
@@ -242,164 +224,110 @@ export default function CheckoutPage() {
             <div className="space-y-2">
               <div className="flex justify-between font-bold">
                 <p>Total</p>
-                <p>
-                  $
-                  {total.toFixed(2)}
-                </p>
+                <p>{formatearPesos(total)}</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div>
+        <div className="order-first md:order-none">
           <h2 className="mb-4 text-xl font-semibold">Método de Pago</h2>
-          <div className="rounded-lg border bg-card p-4">
-            {!paymentMethod && (
-              <p className="mb-3 text-sm font-medium text-amber-600 dark:text-amber-400">
-                Elige cómo paga el cliente para continuar.
-              </p>
-            )}
-            <RadioGroup value={paymentMethod} onValueChange={v => setPaymentMethod(v as 'card' | 'cash')}>
-              <div
-                className="flex cursor-pointer items-center space-x-2 rounded-md border p-3 transition-colors hover:bg-accent"
-                onClick={() => setPaymentMethod('card')}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setPaymentMethod('card');
-                  }
-                }}
-              >
-                <RadioGroupItem value="card" id="card" />
-                <Label htmlFor="card" className="flex cursor-pointer items-center">
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Nequi
-                </Label>
-              </div>
-
-              <div
-                className="mt-3 flex cursor-pointer items-center space-x-2 rounded-md border p-3 transition-colors hover:bg-accent"
+          <div className="flex flex-col gap-4 rounded-lg border bg-card p-4">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={paymentMethod === 'cash' ? 'default' : 'outline'}
+                className="h-14 text-lg"
                 onClick={() => setPaymentMethod('cash')}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setPaymentMethod('cash');
-                  }
-                }}
               >
-                <RadioGroupItem value="cash" id="cash" />
-                <Label htmlFor="cash" className="flex cursor-pointer items-center">
-                  <Wallet className="mr-2 h-4 w-4" />
-                  Efectivo
-                </Label>
-              </div>
-            </RadioGroup>
+                <Wallet className="mr-2 size-5" />
+                Efectivo
+              </Button>
+              <Button
+                type="button"
+                variant={paymentMethod === 'card' ? 'default' : 'outline'}
+                className="h-14 text-lg"
+                onClick={() => setPaymentMethod('card')}
+              >
+                <CreditCard className="mr-2 size-5" />
+                Nequi / tarjeta
+              </Button>
+            </div>
 
             {paymentMethod === 'cash' && (
-              <div className="mt-4 space-y-2">
-                <Label htmlFor="cashReceived" className="text-lg font-semibold">
-                  Cantidad con la que paga el cliente
-                </Label>
-                <Input
-                  id="cashReceived"
-                  type="text"
-                  inputMode="decimal"
-                  value={cashReceived}
-                  onChange={e => setCashReceived(e.target.value)}
-                  placeholder={`Ingrese la cantidad recibida (mínimo: $${total.toFixed(2)})`}
-                  className="h-12 text-lg"
-                  readOnly
-                />
-                {cashReceived && isValidCashAmount && cashReceivedNumber >= total && (
-                  <p className="text-lg text-muted-foreground">
-                    Cambio: $
-                    {change.toFixed(2)}
+              <div className="flex items-center justify-between rounded-lg bg-muted/40 px-4 py-3">
+                <div>
+                  <p className="text-sm text-muted-foreground">Recibido</p>
+                  <p className="text-2xl font-semibold tabular-nums">{formatearPesos(cashReceivedNumber)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-muted-foreground">Cambio</p>
+                  <p className={cn('text-2xl font-semibold tabular-nums', change > 0 && 'text-emerald-600')}>
+                    {formatearPesos(change)}
                   </p>
-                )}
-                {cashReceived && !isValidCashAmount && (
-                  <p className="text-lg text-red-500">
-                    Por favor ingrese un número válido
-                  </p>
-                )}
-
-                {/* Teclado numérico personalizado */}
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-                    <Button
-                      key={num}
-                      type="button"
-                      variant="outline"
-                      className="h-14 text-xl font-semibold"
-                      onClick={() => setCashReceived(prev => prev + num.toString())}
-                    >
-                      {num}
-                    </Button>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-14 text-xl font-semibold"
-                    onClick={() => setCashReceived(prev => `${prev}0`)}
-                  >
-                    0
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-14 text-xl font-semibold"
-                    onClick={() => setCashReceived((prev) => {
-                      if (!prev.includes('.')) {
-                        return `${prev}.`;
-                      }
-                      return prev;
-                    })}
-                  >
-                    .
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-14 text-lg font-semibold text-red-600 hover:text-red-700 dark:text-red-400"
-                    onClick={() => setCashReceived(prev => prev.slice(0, -1))}
-                  >
-                    ⌫
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-14 text-lg font-semibold text-red-600 hover:text-red-700 dark:text-red-400"
-                    onClick={() => setCashReceived('')}
-                  >
-                    Limpiar
-                  </Button>
                 </div>
               </div>
             )}
 
             {paymentError && (
-              <p className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
+              <p className="rounded-md bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
                 {paymentError}
               </p>
             )}
 
             <Button
-              className="mt-6 w-full"
-              size="lg"
+              className="h-16 w-full text-xl"
               onClick={handlePayment}
-              disabled={
-                isProcessing
-                || isLoading
-                || !carritoId
-                || !paymentMethod
-                || (paymentMethod === 'cash' && (!cashReceived || !isValidCashAmount || cashReceivedNumber < total))
-              }
+              disabled={isProcessing || isLoading || !carritoId || !montoSuficiente}
             >
-              {isLoading ? 'Cargando carrito...' : isProcessing ? 'Procesando...' : !paymentMethod ? 'Elige el método de pago' : 'Completar Pago'}
+              {isLoading
+                ? 'Cargando carrito...'
+                : isProcessing
+                  ? 'Procesando...'
+                  : !montoSuficiente
+                      ? 'El recibido es menor al total'
+                      : `Confirmar pago ${formatearPesos(total)}`}
             </Button>
+
+            {paymentMethod === 'cash' && (
+              <div className="flex flex-col gap-2 border-t pt-4">
+                <p className="text-sm text-muted-foreground">
+                  Solo si necesitas calcular el cambio: toca el billete o escribe con cuánto paga.
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  <Button type="button" variant={cashReceived === null ? 'default' : 'outline'} className="h-12" onClick={() => setCashReceived(null)}>
+                    Exacto
+                  </Button>
+                  {BILLETES.map(b => (
+                    <Button key={b} type="button" variant={cashReceived === String(b) ? 'default' : 'outline'} className="h-12 tabular-nums" onClick={() => setCashReceived(String(b))}>
+                      {formatearPesos(b)}
+                    </Button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0'].map(tecla => (
+                    <Button
+                      key={tecla}
+                      type="button"
+                      variant="secondary"
+                      className="h-12 text-xl font-semibold"
+                      onClick={() => escribir(tecla)}
+                    >
+                      {tecla}
+                    </Button>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="h-12 text-xl"
+                    onClick={() => setCashReceived(prev => (prev && prev.length > 1 ? prev.slice(0, -1) : null))}
+                    aria-label="Borrar"
+                  >
+                    ⌫
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
