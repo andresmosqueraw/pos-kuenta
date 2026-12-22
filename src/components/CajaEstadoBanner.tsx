@@ -12,14 +12,18 @@ export function CajaEstadoBanner({
   restauranteId,
   datos,
   soloAvisos = false,
+  abrirAlCargar = false,
 }: {
   caja: CajaSesion | null;
   restauranteId: number;
   datos: DatosCajaRapida;
   /** Mostrar solo cuando hay algo que avisar (caja vencida o abierta hace mucho). */
   soloAvisos?: boolean;
+  /** Abrir la ventana de caja apenas carga (cuando el POS mandó aquí porque no hay caja de hoy). */
+  abrirAlCargar?: boolean;
 }) {
   const href = `/dashboard/caja?restauranteId=${restauranteId}`;
+  const mesas = `/dashboard?restauranteId=${restauranteId}`;
 
   if (caja) {
     const estado = estadoCaja(caja);
@@ -44,6 +48,8 @@ export function CajaEstadoBanner({
             ultimaBase={datos.ultimaBase}
             caja={datos.cajaParaCerrar}
             abrirDespues={estado.vencida}
+            abiertoInicial={abrirAlCargar && estado.vencida}
+            irAlTerminar={mesas}
           >
             <Button size="lg" variant={estado.vencida ? 'default' : 'outline'} className="shrink-0">
               {estado.vencida ? 'Cerrar y abrir la de hoy' : 'Cerrar caja'}
@@ -65,9 +71,19 @@ export function CajaEstadoBanner({
           {' '}
           {formatearFechaHora(caja.abierta_en)}
         </span>
-        <Link href={href} className="font-medium underline underline-offset-4">
-          Ver / cerrar caja
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href={href} className="text-muted-foreground underline underline-offset-4">
+            Historial
+          </Link>
+          <CajaRapida
+            restauranteId={restauranteId}
+            ultimaBase={datos.ultimaBase}
+            caja={datos.cajaParaCerrar}
+            irAlTerminar={mesas}
+          >
+            <Button size="sm" variant="outline" className="shrink-0">Cerrar caja</Button>
+          </CajaRapida>
+        </div>
       </div>
     );
   }
@@ -78,7 +94,12 @@ export function CajaEstadoBanner({
         <Lock className="size-4" />
         La caja está cerrada: no se pueden registrar ventas.
       </span>
-      <CajaRapida restauranteId={restauranteId} ultimaBase={datos.ultimaBase}>
+      <CajaRapida
+        restauranteId={restauranteId}
+        ultimaBase={datos.ultimaBase}
+        abiertoInicial={abrirAlCargar}
+        irAlTerminar={mesas}
+      >
         <Button size="lg" className="shrink-0">Abrir caja</Button>
       </CajaRapida>
     </div>

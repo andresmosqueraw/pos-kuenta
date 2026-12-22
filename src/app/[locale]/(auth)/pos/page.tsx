@@ -1,14 +1,11 @@
 import Link from 'next/link';
-import { CajaRapida } from '@/components/caja/CajaRapida';
-import { Button } from '@/components/ui/button';
+import { redirect } from 'next/navigation';
 import { getRestaurantesPermitidos, tieneAccesoRestaurante } from '@/services/acceso.service';
-import { getDatosCajaRapida } from '@/services/caja-rapida.service';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getMenuAdmin } from '@/services/menu-admin.service';
 import { getCategoriasConSlug, getProductosByRestaurante } from '@/services/producto.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { estadoCaja } from '@/utils/DiaTrabajo';
-import { formatearFechaHora } from '@/utils/Moneda';
 import { POSClient } from './POSClient';
 
 export default async function POSPage({
@@ -74,34 +71,8 @@ export default async function POSPage({
   const estado = caja ? estadoCaja(caja) : null;
 
   if (!caja || estado?.vencida) {
-    const datosCaja = await getDatosCajaRapida(Number(restauranteId), caja);
-    return (
-      <div className="flex h-screen items-center justify-center bg-background p-6">
-        <div className="flex max-w-md flex-col items-center gap-4 text-center">
-          <h1 className="text-2xl font-bold">{caja ? 'Cierra la caja de ayer' : 'Caja cerrada'}</h1>
-          <p className="text-muted-foreground">
-            {caja
-              ? `La caja abierta es de un día anterior (desde ${formatearFechaHora(caja.abierta_en)}). Ciérrala y abre la de hoy para seguir vendiendo.`
-              : 'Abre la caja de este local para poder vender.'}
-          </p>
-          <CajaRapida
-            restauranteId={Number(restauranteId)}
-            ultimaBase={datosCaja.ultimaBase}
-            caja={datosCaja.cajaParaCerrar}
-            abrirDespues
-            abiertoInicial
-            irAlTerminar={`/dashboard?restauranteId=${restauranteId}`}
-          >
-            <Button size="lg" className="h-14 px-8 text-lg">
-              {caja ? 'Cerrar y abrir la de hoy' : 'Abrir caja'}
-            </Button>
-          </CajaRapida>
-          <Link href={`/dashboard?restauranteId=${restauranteId}`} className="text-sm text-muted-foreground underline underline-offset-4">
-            Volver a mesas
-          </Link>
-        </div>
-      </div>
-    );
+    // Abrir y cerrar caja se hace en Mesas y Domicilios
+    redirect(`/dashboard?restauranteId=${restauranteId}&caja=1`);
   }
 
   const esAdmin = (await getRestaurantesPermitidos())

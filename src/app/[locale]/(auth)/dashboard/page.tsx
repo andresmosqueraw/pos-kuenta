@@ -17,9 +17,9 @@ import { getResumenSuscripcion } from '@/services/suscripcion.service';
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ restauranteId?: string }>;
+  searchParams: Promise<{ restauranteId?: string; caja?: string }>;
 }) {
-  const { restauranteId } = await searchParams;
+  const { restauranteId, caja: pedirCaja } = await searchParams;
   const { restaurantes, seleccionado } = await resolverLocalSeleccionado(restauranteId);
 
   if (!seleccionado) {
@@ -42,7 +42,7 @@ export default async function Page({
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="mesas">
       <div className="flex flex-col gap-2 px-6 pt-6">
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
-        <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} datos={datosCaja} />
+        <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} datos={datosCaja} abrirAlCargar={pedirCaja === '1'} />
       </div>
       <DashboardContent
         todasLasMesas={mesas}
