@@ -44,12 +44,7 @@ export function DashboardContent({
     }
   }, [restauranteId, cajaLista]);
 
-  // Si esta vista salió de la memoria (al volver del POS), traer lo último del servidor por detrás
-  React.useEffect(() => {
-    if (Date.now() - generadoEn > 2000) {
-      router.refresh();
-    }
-  }, [generadoEn, router]);
+  // Si esta vista salió de la memoria, PrecargaDashboard trae lo último del servidor por detrás
 
   // Al volver a la pestaña, actualizar por detrás
   React.useEffect(() => {

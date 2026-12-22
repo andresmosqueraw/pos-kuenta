@@ -71,13 +71,6 @@ export function DashboardHeader({ titulo = 'Mesas y Domicilios', accion }: { tit
           </div>
         </div>
 
-        <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3">
-          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-500 xl:inline-block">
-            EN VIVO
-          </span>
-          <h1 className="hidden text-xl font-bold tracking-tight text-foreground xl:block">Kuenta</h1>
-        </div>
-
         <div className="ml-auto flex items-center gap-4">
           {currentTime && (
             <div className="hidden flex-col items-end font-mono text-sm sm:flex">

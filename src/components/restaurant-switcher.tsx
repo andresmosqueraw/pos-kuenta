@@ -31,8 +31,8 @@ export function RestaurantSwitcher({
     // Actualizar la URL con el restauranteId, quedándonos en la misma sección del dashboard
     if (pathname?.includes('/dashboard')) {
       const newUrl = `${pathname}?restauranteId=${restaurante.id}`;
+      // Ya precargado: se ve al instante y se actualiza por detrás si venía de la memoria
       router.push(newUrl);
-      router.refresh();
     }
   };
 

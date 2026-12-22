@@ -3,6 +3,7 @@ import type { RestauranteConRol } from '@/types/database';
 import Link from 'next/link';
 import * as React from 'react';
 import { CuentaMenu } from '@/components/CuentaMenu';
+import { PrecargaDashboard } from '@/components/PrecargaDashboard';
 import { RestaurantSwitcher } from '@/components/restaurant-switcher';
 import { SearchForm } from '@/components/search-form';
 import {
@@ -37,19 +38,23 @@ export function AppSidebar({
   restauranteId,
   seccion,
   email,
+  generadoEn,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   restaurantes: RestauranteConRol[];
   restauranteId?: number;
   seccion: SeccionDashboard;
   email?: string;
+  generadoEn: number;
 }) {
   const query = restauranteId ? `?restauranteId=${restauranteId}` : '';
   const esAdmin = restaurantes.find(r => r.id === restauranteId)?.rol === 'admin';
+  const visibles = secciones.filter(item => !item.soloAdmin || esAdmin);
 
   return (
     <Sidebar {...props}>
       <SidebarHeader>
+        <div className="px-2 pt-1 pb-2 text-xl font-bold tracking-tight">Kuenta</div>
         <RestaurantSwitcher restaurantes={restaurantes} />
         <SearchForm />
       </SidebarHeader>
@@ -58,7 +63,7 @@ export function AppSidebar({
           <SidebarGroupLabel>Local</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {secciones.filter(item => !item.soloAdmin || esAdmin).map(item => (
+              {visibles.map(item => (
                 <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton asChild isActive={item.id === seccion}>
                     <Link href={`${item.path}${query}`}>{item.title}</Link>
@@ -73,6 +78,12 @@ export function AppSidebar({
         <CuentaMenu email={email} />
       </SidebarFooter>
       <SidebarRail />
+      <PrecargaDashboard
+        secciones={visibles.map(item => item.path)}
+        locales={restaurantes.map(r => r.id)}
+        restauranteId={restauranteId}
+        generadoEn={generadoEn}
+      />
     </Sidebar>
   );
 }

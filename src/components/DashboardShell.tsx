@@ -6,6 +6,7 @@ import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { RestaurantProvider } from '@/contexts/RestaurantContext';
 import { getEmailActual } from '@/services/local-seleccionado';
+import { marcaDeTiempo } from '@/utils/Tiempo';
 
 export async function DashboardShell({
   restaurantes,
@@ -31,6 +32,7 @@ export async function DashboardShell({
           restauranteId={restauranteSeleccionado?.id}
           seccion={seccion}
           email={email}
+          generadoEn={marcaDeTiempo()}
         />
         <SidebarInset>
           <DashboardHeader titulo={tituloSeccion(seccion)} accion={accion} />
