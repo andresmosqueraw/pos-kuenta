@@ -90,6 +90,7 @@ export default async function POSPage({
             caja={datosCaja.cajaParaCerrar}
             abrirDespues
             abiertoInicial
+            irAlTerminar={`/dashboard?restauranteId=${restauranteId}`}
           >
             <Button size="lg" className="h-14 px-8 text-lg">
               {caja ? 'Cerrar y abrir la de hoy' : 'Abrir caja'}

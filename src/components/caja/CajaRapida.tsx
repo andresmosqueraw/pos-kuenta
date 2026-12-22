@@ -45,6 +45,7 @@ export function CajaRapida({
   caja = null,
   abrirDespues = false,
   abiertoInicial = false,
+  irAlTerminar,
   children,
 }: {
   restauranteId: number;
@@ -53,6 +54,8 @@ export function CajaRapida({
   /** Después de cerrar, seguir con abrir la caja nueva. */
   abrirDespues?: boolean;
   abiertoInicial?: boolean;
+  /** Al terminar (o cerrar la ventana tras cerrar la caja), ir a esta ruta en vez de refrescar. */
+  irAlTerminar?: string;
   /** Botón que abre la ventana. */
   children: React.ReactNode;
 }) {
@@ -70,12 +73,20 @@ export function CajaRapida({
   const bases = useMemo(() => sugerenciasBase(ultimaBase), [ultimaBase]);
   const monto = valor === '' ? null : Number(valor);
 
+  const terminar = () => {
+    if (irAlTerminar) {
+      router.push(irAlTerminar);
+    } else {
+      router.refresh();
+    }
+  };
+
   const reiniciar = (nuevoAbierto: boolean) => {
     setAbierto(nuevoAbierto);
     if (!nuevoAbierto) {
       if (cerrada) {
-        // Se cerró la caja anterior y no se abrió otra: refrescar al salir
-        router.refresh();
+        // Se cerró la caja anterior y no se abrió otra
+        terminar();
       }
       setPaso(pasoInicial);
       setCerrada(false);
@@ -97,8 +108,12 @@ export function CajaRapida({
         setError(r.error);
         return;
       }
+      // Si antes se cerró la caja anterior, reiniciar() ya llama a terminar()
+      const yaTermina = cerrada;
       reiniciar(false);
-      router.refresh();
+      if (!yaTermina) {
+        terminar();
+      }
     });
   };
 
@@ -122,7 +137,7 @@ export function CajaRapida({
         setVerNota(false);
       } else {
         reiniciar(false);
-        router.refresh();
+        terminar();
       }
     });
   };
