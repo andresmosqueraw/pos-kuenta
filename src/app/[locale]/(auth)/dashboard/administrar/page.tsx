@@ -2,6 +2,7 @@ import type { ResumenSuscripcion } from '@/services/suscripcion.service';
 import type { RestauranteConRol } from '@/types/database';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
+import { ListaDiferida } from '@/components/ListaDiferida';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -219,9 +220,11 @@ export default async function AdministrarPage({
                   </div>
                 )
               : <p className="text-sm text-muted-foreground">Crea primero una categoría.</p>}
-            {productos.map(p => (
-              <ProductoForm key={p.id} restauranteId={seleccionado.id} categorias={categoriasSelect} producto={p} />
-            ))}
+            <ListaDiferida
+              items={productos.map(p => (
+                <ProductoForm key={p.id} restauranteId={seleccionado.id} categorias={categoriasSelect} producto={p} />
+              ))}
+            />
           </CardContent>
         </Card>
       </div>
