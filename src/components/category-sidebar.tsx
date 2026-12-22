@@ -98,7 +98,6 @@ export default function CategorySidebar({
 
   const handleBackToDashboard = async () => {
     setIsNavigating(true);
-    console.warn('🔄 [CategorySidebar] Navegando a dashboard y refrescando datos...');
 
     try {
       // Obtener restauranteId de la URL del POS para mantener el restaurante seleccionado
@@ -109,10 +108,8 @@ export default function CategorySidebar({
         ? `/dashboard?restauranteId=${restauranteId}`
         : '/dashboard';
 
-      // Navegar al dashboard - el revalidatePath del API ya invalidó el cache
-      // pero hacemos refresh explícito para asegurar datos frescos
+      // Mesas ya está precargada: abre al instante y se actualiza sola por detrás
       router.push(dashboardUrl);
-      router.refresh();
     } catch (error) {
       console.error('Error al navegar al dashboard:', error);
       setIsNavigating(false);

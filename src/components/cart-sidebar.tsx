@@ -1,13 +1,15 @@
 'use client';
 
-import { CreditCard, Loader2, Minus, Plus, ShoppingCart, Trash2, Wallet } from 'lucide-react';
+import { CreditCard, Minus, Plus, ShoppingCart, Trash2, Wallet } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
+import { iniciarPago } from '../app/[locale]/(auth)/pos/datos/pago';
+import { claveCarrito } from '../app/[locale]/(auth)/pos/datos/pos-store';
 
 /** Botones secundarios bien visibles sobre el fondo oscuro. */
 const BOTON_GRIS = 'border-0 bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-50 dark:hover:bg-neutral-600';
@@ -16,11 +18,10 @@ export default function CartSidebar() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ locale: string }>();
-  const { cart, removeFromCart, updateQuantity, cartTotal, itemCount, updatingItems, carritoId, isLoading } = useCart();
+  const { cart, removeFromCart, updateQuantity, cartTotal, itemCount, isLoading, sincronizar, errorGuardado } = useCart();
   // Cobro en un toque: el método elegido aquí (efectivo por defecto) y el valor exacto
   const [metodo, setMetodo] = useState<'cash' | 'card'>('cash');
   const [cobrando, setCobrando] = useState(false);
-  const [errorPago, setErrorPago] = useState<string | null>(null);
 
   const parametrosPedido = () => {
     const p = new URLSearchParams();
@@ -33,45 +34,39 @@ export default function CartSidebar() {
     return p;
   };
 
-  /** Registra la venta de una vez: valor exacto y el método elegido. */
-  const handlePagar = async () => {
+  const urlRecibo = () => {
+    const p = parametrosPedido();
+    p.set('metodo', metodo);
+    return `/${params.locale ?? 'es'}/pos/success?${p.toString()}`;
+  };
+
+  // El recibo y la pantalla de cambio quedan listos para abrir sin esperar
+  useEffect(() => {
+    router.prefetch(urlRecibo());
+    router.prefetch(`/${params.locale ?? 'es'}/pos/checkout?${parametrosPedido().toString()}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metodo]);
+
+  /** Cobra de una vez (valor exacto, método elegido): el recibo abre ya y la venta se registra por detrás. */
+  const handlePagar = () => {
     const restauranteId = searchParams.get('restauranteId');
     const clienteId = searchParams.get('clienteId');
-    if (!carritoId || !restauranteId) {
-      setErrorPago('El pedido todavía se está guardando. Intenta de nuevo en un segundo.');
+    const tipo = searchParams.get('tipo');
+    const id = searchParams.get('id');
+    if (!restauranteId || !tipo || !id || cart.length === 0) {
       return;
     }
-
-    setErrorPago(null);
     setCobrando(true);
-    try {
-      const response = await fetch('/api/venta/crear', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          carritoId,
-          restauranteId: Number(restauranteId),
-          clienteId: clienteId ? Number(clienteId) : null,
-          total: cartTotal,
-          dineroRecibido: cartTotal,
-          cambioDado: 0,
-          tipoDePedido: searchParams.get('tipo') === 'mesa' ? 'MESA' : 'DOMICILIO',
-          metodoPago: metodo === 'card' ? 'nequi' : 'efectivo',
-        }),
-      });
-      const result = await response.json();
-      if (!result.success) {
-        throw new Error(result.error || 'No se pudo registrar el pago');
-      }
-
-      const p = parametrosPedido();
-      p.set('metodo', metodo);
-      p.set('ventaId', String(result.venta.id));
-      router.push(`/${params.locale ?? 'es'}/pos/success?${p.toString()}`);
-    } catch (error) {
-      setErrorPago(error instanceof Error ? error.message : 'No se pudo registrar el pago');
-      setCobrando(false);
-    }
+    iniciarPago(claveCarrito(restauranteId, tipo, id), sincronizar, {
+      restauranteId: Number(restauranteId),
+      clienteId: clienteId ? Number(clienteId) : null,
+      total: cartTotal,
+      dineroRecibido: cartTotal,
+      cambioDado: 0,
+      tipoDePedido: tipo === 'mesa' ? 'MESA' : 'DOMICILIO',
+      metodoPago: metodo === 'card' ? 'nequi' : 'efectivo',
+    });
+    router.push(urlRecibo());
   };
 
   /** Pantalla de pago con teclado, solo cuando hay que calcular el cambio. */
@@ -79,7 +74,7 @@ export default function CartSidebar() {
     router.push(`/${params.locale ?? 'es'}/pos/checkout?${parametrosPedido().toString()}`);
   };
 
-  const ocupado = cobrando || isLoading || updatingItems.size > 0;
+  const ocupado = cobrando || isLoading;
 
   return (
     <div className="flex w-100 flex-col border-l bg-background">
@@ -107,9 +102,8 @@ export default function CartSidebar() {
           : (
               <div className="space-y-4">
                 {cart.map((item) => {
-                  const isUpdating = updatingItems.has(item.id);
                   return (
-                    <div key={item.id} className={`flex gap-3 ${isUpdating ? 'opacity-60' : ''}`}>
+                    <div key={item.id} className="flex gap-3">
                       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md border">
                         <img src={item.image || '/placeholder.svg'} alt={item.name} className="h-full w-full object-cover" />
                       </div>
@@ -117,9 +111,6 @@ export default function CartSidebar() {
                         <div className="flex justify-between gap-2">
                           <h3 className="flex-1 leading-tight font-medium break-words">{item.name}</h3>
                           <div className="flex shrink-0 items-center gap-2">
-                            {isUpdating && (
-                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                            )}
                             <p className="font-medium">
                               $
                               {(item.price * item.quantity).toFixed(2)}
@@ -139,7 +130,6 @@ export default function CartSidebar() {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                              disabled={isUpdating}
                             >
                               <Minus className="h-8 w-8" />
                             </Button>
@@ -149,7 +139,6 @@ export default function CartSidebar() {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              disabled={isUpdating}
                             >
                               <Plus className="h-8 w-8" />
                             </Button>
@@ -159,7 +148,6 @@ export default function CartSidebar() {
                             size="icon"
                             className="h-8 w-8 text-muted-foreground"
                             onClick={() => removeFromCart(item.id)}
-                            disabled={isUpdating}
                           >
                             <Trash2 className="h-8 w-8" />
                           </Button>
@@ -203,9 +191,9 @@ export default function CartSidebar() {
           </Button>
         </div>
 
-        {errorPago && (
+        {errorGuardado && (
           <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
-            {errorPago}
+            {errorGuardado}
           </p>
         )}
 

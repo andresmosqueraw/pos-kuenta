@@ -6,6 +6,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { abrirCajaRapidaAction, cerrarCajaRapidaAction } from '@/app/[locale]/(auth)/dashboard/caja/actions';
+import { marcarCajaLista } from '@/app/[locale]/(auth)/pos/datos/pos-store';
 import { EVENTO_PEDIR_CAJA } from '@/components/caja/pedirCaja';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -127,6 +128,7 @@ export function CajaRapida({
         setError(r.error);
         return;
       }
+      marcarCajaLista(restauranteId, true);
       const ir = destino;
       if (ir) {
         // Venía de tocar una mesa o domicilio: seguir directo a su POS
@@ -156,6 +158,7 @@ export function CajaRapida({
         setError(r.error);
         return;
       }
+      marcarCajaLista(restauranteId, false);
       if (abrirDespues) {
         // No refrescar todavía: la pantalla de fondo cambiaría y se perdería este paso
         setCerrada(true);

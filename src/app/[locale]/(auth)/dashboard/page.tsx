@@ -14,6 +14,7 @@ import {
 } from '@/services/restaurante.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { estadoCaja } from '@/utils/DiaTrabajo';
+import { marcaDeTiempo } from '@/utils/Tiempo';
 
 export default async function Page({
   searchParams,
@@ -51,6 +52,8 @@ export default async function Page({
         mesasConCarrito={mesasConCarrito}
         domiciliosConCarrito={domiciliosConCarrito}
         cajaLista={!!caja && !estadoCaja(caja).vencida}
+        restauranteId={seleccionado.id}
+        generadoEn={marcaDeTiempo()}
       />
     </DashboardShell>
   );

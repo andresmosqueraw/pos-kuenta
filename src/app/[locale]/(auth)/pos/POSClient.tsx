@@ -1,84 +1,89 @@
 'use client';
 
-import type { GestionProductosDatos } from './components/GestionProductos';
-import type { Product } from './context/cart-context';
-import type { CategoriaConSlug } from '@/services/producto.service';
 import { MapPin, Search, Table } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import CartSidebar from '@/components/cart-sidebar';
 import CategorySidebar from '@/components/category-sidebar';
 import ProductGrid from '@/components/product-grid';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { EsqueletoPOS } from './components/EsqueletoPOS';
 import { GestionProductos } from './components/GestionProductos';
+import { datosFrescos, recargarDatosPOS, useDatosPOS } from './datos/pos-store';
 
-const EMPTY_CATEGORIAS: CategoriaConSlug[] = [];
+function Aviso({ titulo, texto, enlace }: { titulo: string; texto: string; enlace?: { href: string; texto: string } }) {
+  return (
+    <div className="flex h-screen items-center justify-center bg-background">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold">{titulo}</h1>
+        <p className="text-muted-foreground">{texto}</p>
+        {enlace && (
+          <Link href={enlace.href} className="mt-4 inline-block underline underline-offset-4">{enlace.texto}</Link>
+        )}
+      </div>
+    </div>
+  );
+}
 
-export function POSClient({
-  productos,
-  categorias = EMPTY_CATEGORIAS,
-  gestion = null,
-}: {
-  productos: Product[];
-  categorias?: CategoriaConSlug[];
-  /** Solo para administradores: datos para agregar, editar y eliminar productos. */
-  gestion?: GestionProductosDatos | null;
-}) {
+export function POSClient({ restauranteId, generado }: { restauranteId: number | null; generado: number }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const datos = useDatosPOS(restauranteId);
+  const primeraVez = useRef(true);
 
   // Obtener información del tipo de pedido
   const tipo = searchParams.get('tipo');
   const id = searchParams.get('id');
   const numero = searchParams.get('numero');
   const clienteId = searchParams.get('clienteId');
-  const restauranteId = searchParams.get('restauranteId');
 
-  // Interceptar el botón "atrás" del navegador
+  // Si el servidor volvió a pintar la página (p. ej. tras editar productos), traer los datos nuevos
   useEffect(() => {
-    let isHandling = false;
+    if (primeraVez.current) {
+      primeraVez.current = false;
+      return;
+    }
+    if (restauranteId) {
+      void recargarDatosPOS(restauranteId);
+    }
+  }, [generado, restauranteId]);
 
-    // Función que se ejecuta cuando el usuario presiona "atrás"
-    const handlePopState = () => {
-      // Prevenir múltiples ejecuciones
-      if (isHandling) {
-        return;
-      }
+  // Volver a mesas queda listo para abrir sin esperar
+  useEffect(() => {
+    if (restauranteId) {
+      router.prefetch(`/dashboard?restauranteId=${restauranteId}`);
+    }
+  }, [restauranteId, router]);
 
-      // Verificar si todavía estamos en el POS después del popstate
-      const currentPath = window.location.pathname;
-      const stillInPOS = currentPath.includes('/pos');
+  // Sin caja de hoy (y el dato es reciente): abrirla se hace en Mesas
+  const sinCaja = !!datos && !datos.sinAcceso && datos.suscripcionActiva && !datos.cajaLista && restauranteId !== null && datosFrescos(restauranteId);
+  useEffect(() => {
+    if (sinCaja) {
+      router.replace(`/dashboard?restauranteId=${restauranteId}&caja=1`);
+    }
+  }, [sinCaja, restauranteId, router]);
 
-      if (stillInPOS) {
-        isHandling = true;
-        console.warn('🔄 [POSClient] Botón atrás detectado, navegando al dashboard y recargando 2 veces...');
+  if (!restauranteId) {
+    return <Aviso titulo="Error" texto="No se especificó el restaurante" />;
+  }
+  if (!datos || sinCaja) {
+    return <EsqueletoPOS />;
+  }
+  if (datos.sinAcceso) {
+    return <Aviso titulo="Sin acceso" texto="No tienes permiso para vender en este local" enlace={{ href: '/dashboard', texto: 'Volver' }} />;
+  }
+  if (!datos.suscripcionActiva) {
+    return <Aviso titulo="Suscripción inactiva" texto="Activa la suscripción de este local para poder vender" enlace={{ href: `/dashboard/administrar?restauranteId=${restauranteId}`, texto: 'Ir a activar' }} />;
+  }
+  if (datos.productos.length === 0 && !datos.gestion) {
+    return <Aviso titulo="Sin Productos" texto="Este restaurante no tiene productos disponibles" />;
+  }
 
-        // Construir URL del dashboard con restauranteId
-        const dashboardUrl = restauranteId
-          ? `/dashboard?restauranteId=${restauranteId}`
-          : '/dashboard';
-
-        // Marcar en sessionStorage que viene del botón atrás y que debe recargar 2 veces
-        const timestamp = Date.now();
-        sessionStorage.setItem('dashboard_reload_from_back', 'true');
-        sessionStorage.setItem('dashboard_reload_timestamp', timestamp.toString());
-        sessionStorage.setItem('dashboard_reload_twice', 'true');
-
-        // Navegar al dashboard - las recargas se harán en el dashboard
-        window.location.href = dashboardUrl;
-      }
-    };
-
-    // Escuchar el evento popstate (se dispara cuando el usuario presiona "atrás")
-    window.addEventListener('popstate', handlePopState);
-
-    // Limpiar el listener cuando el componente se desmonte
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [restauranteId]);
+  const { productos, categorias, gestion } = datos;
 
   return (
     <div className="flex h-screen bg-background">

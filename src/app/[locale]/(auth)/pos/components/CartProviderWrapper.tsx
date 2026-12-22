@@ -9,8 +9,9 @@ export function CartProviderWrapper({ children }: { children: React.ReactNode })
   const id = searchParams.get('id');
   const restauranteId = searchParams.get('restauranteId');
 
+  // Un pedido distinto (otra mesa) empieza limpio
   return (
-    <CartProvider tipo={tipo} id={id} restauranteId={restauranteId}>
+    <CartProvider key={`${restauranteId}:${tipo}:${id}`} tipo={tipo} id={id} restauranteId={restauranteId}>
       {children}
     </CartProvider>
   );

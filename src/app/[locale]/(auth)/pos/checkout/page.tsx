@@ -9,6 +9,8 @@ import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../context/cart-context';
+import { iniciarPago } from '../datos/pago';
+import { claveCarrito } from '../datos/pos-store';
 
 const BILLETES = [20_000, 50_000, 100_000];
 
@@ -16,7 +18,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ locale: string }>();
-  const { cart, cartTotal, carritoId, isLoading } = useCart();
+  const { cart, cartTotal, sincronizar, isLoading } = useCart();
   // Cobro rápido: efectivo y el valor exacto por defecto (Pagar → Confirmar)
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('cash');
   // null = paga exacto (el total); un texto = con cuánto pagó, para calcular el cambio
@@ -47,8 +49,8 @@ export default function CheckoutPage() {
   const handlePayment = async () => {
     setPaymentError(null);
 
-    if (!carritoId || !restauranteId) {
-      setPaymentError('Error interno: faltan datos del carrito. Recarga la página.');
+    if (!restauranteId || !tipo || !id || cart.length === 0) {
+      setPaymentError('Error interno: faltan datos del pedido. Recarga la página.');
       return;
     }
 
@@ -58,60 +60,25 @@ export default function CheckoutPage() {
     }
 
     setIsProcessing(true);
-
-    try {
-      const dineroRecibido = paymentMethod === 'cash' ? cashReceivedNumber : total;
-
-      const tipoDePedido = tipo === 'mesa' ? 'MESA' : 'DOMICILIO';
-      const locale = params.locale ?? 'es';
-
-      const response = await fetch('/api/venta/crear', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          carritoId,
-          restauranteId: Number(restauranteId),
-          clienteId: clienteId ? Number(clienteId) : null,
-          total,
-          dineroRecibido,
-          cambioDado: change,
-          tipoDePedido,
-          metodoPago: paymentMethod === 'card' ? 'nequi' : 'efectivo',
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!result.success) {
-        throw new Error(result.error || 'Error al procesar el pago');
+    const dineroRecibido = paymentMethod === 'cash' ? cashReceivedNumber : total;
+    // El recibo abre ya; la venta se registra por detrás (el recibo avisa si falla)
+    iniciarPago(claveCarrito(restauranteId, tipo, id), sincronizar, {
+      restauranteId: Number(restauranteId),
+      clienteId: clienteId ? Number(clienteId) : null,
+      total,
+      dineroRecibido,
+      cambioDado: change,
+      tipoDePedido: tipo === 'mesa' ? 'MESA' : 'DOMICILIO',
+      metodoPago: paymentMethod === 'card' ? 'nequi' : 'efectivo',
+    });
+    const successParams = new URLSearchParams();
+    for (const [k, v] of [['tipo', tipo], ['id', id], ['numero', numero], ['clienteId', clienteId], ['restauranteId', restauranteId]] as const) {
+      if (v) {
+        successParams.set(k, v);
       }
-
-      const successParams = new URLSearchParams();
-      if (tipo) {
-        successParams.set('tipo', tipo);
-      }
-      if (id) {
-        successParams.set('id', id);
-      }
-      if (numero) {
-        successParams.set('numero', numero);
-      }
-      if (clienteId) {
-        successParams.set('clienteId', clienteId);
-      }
-      if (restauranteId) {
-        successParams.set('restauranteId', restauranteId);
-      }
-      successParams.set('metodo', paymentMethod);
-      successParams.set('ventaId', result.venta.id);
-
-      router.push(`/${locale}/pos/success?${successParams.toString()}`);
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      setPaymentError(`Error al procesar el pago: ${msg}`);
-    } finally {
-      setIsProcessing(false);
     }
+    successParams.set('metodo', paymentMethod);
+    router.push(`/${params.locale ?? 'es'}/pos/success?${successParams.toString()}`);
   };
 
   const getPosUrl = () => {
@@ -278,7 +245,7 @@ export default function CheckoutPage() {
             <Button
               className="h-16 w-full text-xl"
               onClick={handlePayment}
-              disabled={isProcessing || isLoading || !carritoId || !montoSuficiente}
+              disabled={isProcessing || isLoading || cart.length === 0 || !montoSuficiente}
             >
               {isLoading
                 ? 'Cargando carrito...'

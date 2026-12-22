@@ -4,9 +4,11 @@ import type { DomicilioConRestaurantes } from '@/services/restaurante.service';
 import type { Mesa } from '@/types/database';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
+import { claveCarrito, guardarCarrito, marcarCajaLista, precargarDatosPOS, traerCarrito, useEstadoPedidos } from '@/app/[locale]/(auth)/pos/datos/pos-store';
 import { DomiciliosCard } from '@/components/DomiciliosCard';
 import { MesasCard } from '@/components/MesasCard';
 import { useRestaurant } from '@/contexts/RestaurantContext';
+import { restauranteDeDomicilio, urlPOSDomicilio, urlPOSMesa } from '@/utils/RutasPOS';
 
 export function DashboardContent({
   todasLasMesas,
@@ -14,6 +16,8 @@ export function DashboardContent({
   mesasConCarrito,
   domiciliosConCarrito,
   cajaLista = true,
+  restauranteId,
+  generadoEn,
 }: {
   todasLasMesas: Mesa[];
   todosLosDomicilios: DomicilioConRestaurantes[];
@@ -21,97 +25,38 @@ export function DashboardContent({
   domiciliosConCarrito: number[];
   /** Hay caja abierta de hoy; si no, tocar una mesa abre la ventana de caja. */
   cajaLista?: boolean;
+  restauranteId: number;
+  /** Cuándo armó el servidor esta vista (para saber si lo del equipo es más nuevo). */
+  generadoEn: number;
 }) {
   const { selectedRestaurant } = useRestaurant();
   const router = useRouter();
-  const [showReloadIndicator, setShowReloadIndicator] = React.useState(false);
+  const pedidos = useEstadoPedidos();
 
-  // Verificar si la página se recargó desde el botón "atrás" del navegador
+  // El POS del local y el estado de la caja quedan en memoria para abrir mesas al instante
   React.useEffect(() => {
-    console.warn('🔍 [DashboardContent] Verificando sessionStorage...');
-    const reloadFromBack = sessionStorage.getItem('dashboard_reload_from_back');
-    const reloadTimestamp = sessionStorage.getItem('dashboard_reload_timestamp');
-
-    console.warn('🔍 [DashboardContent] Valores encontrados:', {
-      reloadFromBack,
-      reloadTimestamp,
-      timestamp: reloadTimestamp ? Number.parseInt(reloadTimestamp, 10) : null,
-      now: Date.now(),
-    });
-
-    if (reloadFromBack === 'true' && reloadTimestamp) {
-      const timestamp = Number.parseInt(reloadTimestamp, 10);
-      const now = Date.now();
-      const diff = now - timestamp;
-
-      console.warn('🔍 [DashboardContent] Diferencia de tiempo:', diff, 'ms');
-
-      // Verificar si debe recargar 2 veces
-      const reloadTwice = sessionStorage.getItem('dashboard_reload_twice') === 'true';
-
-      if (reloadTwice) {
-        console.warn('🔄 [DashboardContent] Recargando página 2 veces...');
-        // Limpiar el flag inmediatamente para evitar loops
-        sessionStorage.removeItem('dashboard_reload_twice');
-        sessionStorage.removeItem('dashboard_reload_from_back');
-        sessionStorage.removeItem('dashboard_reload_timestamp');
-
-        // Primera recarga
-        setTimeout(() => {
-          window.location.reload();
-        }, 100);
-
-        // Segunda recarga (se ejecutará después de la primera)
-        setTimeout(() => {
-          window.location.reload();
-        }, 300);
-
-        return;
-      }
-
-      // Mostrar indicador si la recarga fue hace menos de 5 segundos (aumentado para debug)
-      if (diff < 5000) {
-        console.warn('✅ [DashboardContent] ════════════════════════════════════════════════════');
-        console.warn('✅ [DashboardContent] ✅ DASHBOARD RECARGADO DESDE BOTÓN ATRÁS');
-        console.warn('✅ [DashboardContent] ✅ Timestamp:', timestamp, '| Ahora:', now, '| Diff:', diff, 'ms');
-        console.warn('✅ [DashboardContent] ✅ Los datos se han actualizado correctamente');
-        console.warn('✅ [DashboardContent] ════════════════════════════════════════════════════');
-
-        setShowReloadIndicator(true);
-
-        // Limpiar el flag después de mostrar el indicador
-        sessionStorage.removeItem('dashboard_reload_from_back');
-        sessionStorage.removeItem('dashboard_reload_timestamp');
-
-        // Ocultar el indicador después de 5 segundos
-        setTimeout(() => {
-          setShowReloadIndicator(false);
-        }, 5000);
-      } else {
-        console.warn('⚠️ [DashboardContent] Timestamp muy antiguo, limpiando flags');
-        // Limpiar flags antiguos
-        sessionStorage.removeItem('dashboard_reload_from_back');
-        sessionStorage.removeItem('dashboard_reload_timestamp');
-      }
-    } else {
-      console.warn('🔍 [DashboardContent] No se encontraron flags de recarga desde botón atrás');
+    if (restauranteId) {
+      marcarCajaLista(restauranteId, cajaLista);
+      precargarDatosPOS(restauranteId);
     }
-  }, []);
+  }, [restauranteId, cajaLista]);
 
-  // Auto-refresh cuando la página se vuelve visible (usuario regresa del POS o cambia de pestaña)
+  // Si esta vista salió de la memoria (al volver del POS), traer lo último del servidor por detrás
+  React.useEffect(() => {
+    if (Date.now() - generadoEn > 2000) {
+      router.refresh();
+    }
+  }, [generadoEn, router]);
+
+  // Al volver a la pestaña, actualizar por detrás
   React.useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        console.warn('🔄 [DashboardContent] Página visible, refrescando datos...');
         router.refresh();
       }
     };
-
     document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [router]);
 
   // Filtrar mesas por restaurante seleccionado
@@ -133,44 +78,42 @@ export function DashboardContent({
     );
   }, [todosLosDomicilios, selectedRestaurant]);
 
-  // Filtrar domiciliosConCarrito para incluir solo los que están en los domicilios filtrados
-  const domiciliosConCarritoFiltrados = React.useMemo(() => {
-    const domiciliosFiltradosIds = new Set(domiciliosFiltrados.map(d => d.id));
-    return domiciliosConCarrito.filter(id => domiciliosFiltradosIds.has(id));
-  }, [domiciliosFiltrados, domiciliosConCarrito]);
-
+  // Dejar listo el POS de cada mesa y domicilio, y traer los pedidos abiertos
   React.useEffect(() => {
-    console.warn('📊 [DashboardContent] Estado de domicilios:', {
-      restaurante: selectedRestaurant?.nombre,
-      restauranteId: selectedRestaurant?.id,
-      totalDomicilios: todosLosDomicilios.length,
-      domiciliosFiltrados: domiciliosFiltrados.length,
-      domiciliosConCarrito: domiciliosConCarrito.length,
-      domiciliosConCarritoIds: domiciliosConCarrito,
-      domiciliosConCarritoFiltrados: domiciliosConCarritoFiltrados.length,
-      domiciliosConCarritoFiltradosIds: domiciliosConCarritoFiltrados,
-      detalleDomicilios: domiciliosFiltrados.map(d => ({
-        id: d.id,
-        direccion: d.direccion,
-        tieneCarrito: domiciliosConCarritoFiltrados.includes(d.id),
-        estadoVisual: domiciliosConCarritoFiltrados.includes(d.id) ? 'CON PEDIDO' : 'DISPONIBLE',
-      })),
-    });
-  }, [selectedRestaurant, domiciliosFiltrados, domiciliosConCarrito, domiciliosConCarritoFiltrados, todosLosDomicilios.length]);
+    for (const mesa of mesasFiltradas) {
+      router.prefetch(urlPOSMesa(mesa));
+      if (mesasConCarrito.includes(mesa.id)) {
+        void traerCarrito(mesa.restaurante_id, 'mesa', mesa.id);
+      } else {
+        guardarCarrito(claveCarrito(mesa.restaurante_id, 'mesa', mesa.id), { carritoId: null, items: [] }, generadoEn);
+      }
+    }
+    for (const domicilio of domiciliosFiltrados) {
+      const rid = restauranteDeDomicilio(domicilio);
+      router.prefetch(urlPOSDomicilio(domicilio));
+      if (domiciliosConCarrito.includes(domicilio.id)) {
+        void traerCarrito(rid, 'domicilio', domicilio.id);
+      } else {
+        guardarCarrito(claveCarrito(rid, 'domicilio', domicilio.id), { carritoId: null, items: [] }, generadoEn);
+      }
+    }
+  }, [mesasFiltradas, domiciliosFiltrados, mesasConCarrito, domiciliosConCarrito, generadoEn, router]);
+
+  // Ocupación: lo que cambió en este equipo después de que el servidor armó la vista manda
+  const mesasOcupadas = React.useMemo(() => mesasFiltradas.filter((mesa) => {
+    const local = pedidos.get(claveCarrito(mesa.restaurante_id, 'mesa', mesa.id));
+    return local && local.t > generadoEn ? local.valor.items.length > 0 : mesasConCarrito.includes(mesa.id);
+  }).map(m => m.id), [mesasFiltradas, pedidos, generadoEn, mesasConCarrito]);
+
+  const domiciliosConCarritoFiltrados = React.useMemo(() => domiciliosFiltrados.filter((domicilio) => {
+    const local = pedidos.get(claveCarrito(restauranteDeDomicilio(domicilio), 'domicilio', domicilio.id));
+    return local && local.t > generadoEn ? local.valor.items.length > 0 : domiciliosConCarrito.includes(domicilio.id);
+  }).map(d => d.id), [domiciliosFiltrados, pedidos, generadoEn, domiciliosConCarrito]);
 
   const domiciliosMostrados = domiciliosFiltrados;
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
-      {/* Indicador visual cuando se recarga desde el botón "atrás" */}
-      {showReloadIndicator && (
-        <div className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-center">
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-            ✅ Dashboard recargado - Datos actualizados correctamente
-          </p>
-        </div>
-      )}
-
       <div className="flex hidden items-center justify-between">
         <h1 className="text-2xl font-bold">
           Mesas y Domicilios
@@ -185,7 +128,7 @@ export function DashboardContent({
       </div>
 
       <div className="flex flex-col gap-6">
-        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasConCarrito} cajaLista={cajaLista} />
+        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} />
         <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
       </div>
     </div>

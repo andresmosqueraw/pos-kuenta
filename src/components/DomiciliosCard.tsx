@@ -8,6 +8,7 @@ import * as React from 'react';
 import { pedirCaja } from '@/components/caja/pedirCaja';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { urlPOSDomicilio } from '@/utils/RutasPOS';
 
 type EstadoVisual = 'disponible' | 'con-pedido';
 
@@ -70,15 +71,8 @@ export function DomiciliosCard({
   const domiciliosDisponibles = domiciliosFiltrados.filter(d => getEstadoVisual(d) === 'disponible');
   const domiciliosConPedido = domiciliosFiltrados.filter(d => getEstadoVisual(d) === 'con-pedido');
 
-  // Obtener el restauranteId del primer restaurante asociado (o usar 1 como fallback)
-  const getRestauranteId = (domicilio: DomicilioConRestaurantes): number => {
-    return domicilio.restaurantes_ids && domicilio.restaurantes_ids.length > 0
-      ? domicilio.restaurantes_ids[0]!
-      : 1;
-  };
-
   const handleRowClick = (domicilio: DomicilioConRestaurantes) => {
-    const destino = `/pos?tipo=domicilio&id=${domicilio.id}&clienteId=${domicilio.cliente_id}&restauranteId=${getRestauranteId(domicilio)}`;
+    const destino = urlPOSDomicilio(domicilio);
     if (!cajaLista) {
       pedirCaja(destino);
       return;

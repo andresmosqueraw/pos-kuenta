@@ -9,6 +9,7 @@ import { pedirCaja } from '@/components/caja/pedirCaja';
 import { Input } from '@/components/ui/input';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 import { cn } from '@/lib/utils';
+import { urlPOSMesa } from '@/utils/RutasPOS';
 
 type EstadoVisual = 'disponible' | 'ocupada';
 
@@ -93,7 +94,7 @@ export function MesasCard({
     };
 
     const handleRowClick = (mesa: Mesa) => {
-      const destino = `/pos?tipo=mesa&id=${mesa.id}&numero=${mesa.numero_mesa}&restauranteId=${mesa.restaurante_id}`;
+      const destino = urlPOSMesa(mesa);
       if (!cajaLista) {
         pedirCaja(destino);
         return;

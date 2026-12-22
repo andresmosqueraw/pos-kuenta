@@ -1,3 +1,5 @@
+import { EsqueletoPOS } from './components/EsqueletoPOS';
+
 export default function Loading() {
-  return null;
+  return <EsqueletoPOS />;
 }

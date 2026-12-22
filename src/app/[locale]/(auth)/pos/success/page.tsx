@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useThermalPrinter } from '@/hooks/useThermalPrinter';
-import { createClient } from '@/libs/supabase/client';
 import { useCart } from '../context/cart-context';
+import { olvidarPago, pagoDe } from '../datos/pago';
+import { claveCarrito, useDatosPOS } from '../datos/pos-store';
 
 type Restaurante = {
   id: number;
@@ -33,8 +34,17 @@ export default function SuccessPage() {
   const mesaNumero = searchParams.get('numero');
   const restauranteId = searchParams.get('restauranteId');
   const metodo = searchParams.get('metodo');
+  const tipo = searchParams.get('tipo');
+  const pedidoId = searchParams.get('id');
+  const clave = restauranteId && tipo && pedidoId ? claveCarrito(restauranteId, tipo, pedidoId) : '';
+  const locale = routeParams.locale ?? 'es';
+  const urlMesas = restauranteId ? `/${locale}/dashboard?restauranteId=${restauranteId}` : `/${locale}/dashboard`;
 
-  const [receiptNumber] = useState(() => ventaId ?? String(Date.now()));
+  // El cobro se registra por detrás: el recibo se ve ya y confirma cuando el servidor responde
+  const [estadoPago, setEstadoPago] = useState<'registrando' | 'ok' | 'error' | 'desconocido'>(() => (ventaId ? 'ok' : 'registrando'));
+  const [errorPago, setErrorPago] = useState<string | null>(null);
+  const [ventaConfirmada, setVentaConfirmada] = useState<string | null>(ventaId);
+  const receiptNumber = ventaConfirmada ?? '…';
   const [date] = useState(() =>
     new Intl.DateTimeFormat('es-CO', {
       day: '2-digit',
@@ -44,44 +54,62 @@ export default function SuccessPage() {
       minute: '2-digit',
     }).format(new Date()),
   );
-  const [restaurante, setRestaurante] = useState<Restaurante | null>(null);
+  const restaurante = (useDatosPOS(restauranteId ? Number(restauranteId) : null)?.restaurante ?? null) as Restaurante | null;
   const [printError, setPrintError] = useState<PrintError>(null);
   const [printing, setPrinting] = useState(false);
   // Volver solo a las mesas: el cobro queda en Pagar → Confirmar. Tocar la pantalla lo detiene.
-  const [segundos, setSegundos] = useState<number | null>(SEGUNDOS_VOLVER);
+  const [segundos, setSegundos] = useState<number | null>(() => (ventaId ? SEGUNDOS_VOLVER : null));
 
   useEffect(() => {
-    if (!restauranteId) {
+    router.prefetch(urlMesas);
+    if (ventaId) {
       return;
     }
-    const supabase = createClient();
-    supabase
-      .from('restaurante')
-      .select('id, nombre, direccion, telefono, nit')
-      .eq('id', Number(restauranteId))
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setRestaurante(data as Restaurante);
-        }
-      });
-  }, [restauranteId]);
+    const pago = pagoDe(clave);
+    if (!pago) {
+      setEstadoPago('desconocido');
+      return;
+    }
+    let vigente = true;
+    void pago.then((r) => {
+      if (!vigente) {
+        return;
+      }
+      if (r.ok) {
+        setVentaConfirmada(String(r.ventaId));
+        setEstadoPago('ok');
+        setSegundos(SEGUNDOS_VOLVER);
+      } else {
+        setErrorPago(r.error);
+        setEstadoPago('error');
+      }
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [clave, ventaId, router, urlMesas]);
+
+  const volverAlPedido = () => {
+    olvidarPago(clave);
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete('metodo');
+    p.delete('ventaId');
+    router.push(`/${locale}/pos?${p.toString()}`);
+  };
 
   useEffect(() => {
     if (cart.length === 0) {
-      const locale = routeParams.locale ?? 'es';
-      router.push(restauranteId
-        ? `/${locale}/dashboard?restauranteId=${restauranteId}`
-        : `/${locale}/dashboard`);
+      router.push(urlMesas);
     }
-  }, [cart, router, restauranteId, routeParams.locale]);
+  }, [cart, router, urlMesas]);
 
   const handleBackToDashboard = () => {
-    const locale = routeParams.locale ?? 'es';
-    clearCart();
-    router.push(restauranteId
-      ? `/${locale}/dashboard?restauranteId=${restauranteId}`
-      : `/${locale}/dashboard`);
+    if (estadoPago !== 'ok' && estadoPago !== 'desconocido') {
+      return;
+    }
+    olvidarPago(clave);
+    void clearCart();
+    router.push(urlMesas);
   };
 
   useEffect(() => {
@@ -116,12 +144,24 @@ export default function SuccessPage() {
 
   return (
     <div className="container mx-auto max-w-md py-8">
-      <div className="print-hidden mb-4 flex items-center justify-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20">
-          <Check className="h-4 w-4 text-emerald-600" />
-        </div>
-        <span className="font-medium text-emerald-600">Pago registrado</span>
-      </div>
+      {estadoPago === 'error'
+        ? (
+            <div role="alert" className="print-hidden mx-auto mb-4 w-[80mm] space-y-3 rounded-md border border-red-500/50 bg-red-500/10 p-3 text-center">
+              <p className="font-semibold text-red-600 dark:text-red-400">No se registró el pago</p>
+              <p className="text-sm text-red-700 dark:text-red-300">{errorPago}</p>
+              <Button className="h-12 w-full" onClick={volverAlPedido}>Volver al pedido</Button>
+            </div>
+          )
+        : (
+            <div className="print-hidden mb-4 flex items-center justify-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20">
+                <Check className="h-4 w-4 text-emerald-600" />
+              </div>
+              <span className="font-medium text-emerald-600">
+                {estadoPago === 'registrando' ? 'Registrando pago…' : estadoPago === 'desconocido' ? 'Revisa en Ventas que el pago quedó registrado' : 'Pago registrado'}
+              </span>
+            </div>
+          )}
 
       <div className="mx-auto w-[80mm] bg-white p-4 font-mono text-sm text-black shadow-md print:shadow-none">
         <div className="text-center">
@@ -236,7 +276,7 @@ export default function SuccessPage() {
       <div className="print-hidden mt-6 flex flex-col gap-3">
         <Button
           onClick={handlePrint}
-          disabled={printing}
+          disabled={printing || estadoPago !== 'ok'}
           variant="outline"
           className="mx-auto w-[80mm]"
         >
@@ -282,7 +322,7 @@ export default function SuccessPage() {
           </div>
         )}
 
-        <Button onClick={handleBackToDashboard} className="mx-auto h-14 w-[80mm] text-lg">
+        <Button onClick={handleBackToDashboard} disabled={estadoPago === 'registrando' || estadoPago === 'error'} className="mx-auto h-14 w-[80mm] text-lg">
           {segundos === null ? 'Volver a las mesas' : `Volviendo a las mesas en ${segundos}…`}
         </Button>
         {segundos !== null && (
