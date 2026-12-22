@@ -1,13 +1,14 @@
 'use client';
 
 import { ArrowLeft, CreditCard, MapPin, Table, Wallet } from 'lucide-react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 
 import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
+import { precargarCompleta } from '@/utils/RutasPOS';
 import { useCart } from '../context/cart-context';
 import { iniciarPago } from '../datos/pago';
 import { claveCarrito } from '../datos/pos-store';
@@ -17,7 +18,6 @@ const BILLETES = [20_000, 50_000, 100_000];
 export default function CheckoutPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = useParams<{ locale: string }>();
   const { cart, cartTotal, sincronizar, isLoading } = useCart();
   // Cobro rápido: efectivo y el valor exacto por defecto (Pagar → Confirmar)
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('cash');
@@ -82,7 +82,6 @@ export default function CheckoutPage() {
   };
 
   const getPosUrl = () => {
-    const locale = params.locale ?? 'es';
     const urlParams = new URLSearchParams();
     if (tipo) {
       urlParams.set('tipo', tipo);
@@ -99,8 +98,14 @@ export default function CheckoutPage() {
     if (restauranteId) {
       urlParams.set('restauranteId', restauranteId);
     }
-    return `/${locale}/pos?${urlParams.toString()}`;
+    return `/pos?${urlParams.toString()}`;
   };
+
+  // Volver al pedido queda listo sin esperar
+  useEffect(() => {
+    precargarCompleta(router, getPosUrl());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (cart.length === 0) {
     return (
