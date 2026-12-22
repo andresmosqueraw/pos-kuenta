@@ -1,7 +1,7 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,22 +13,34 @@ import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 
+const EVENTO_TEMA = 'kuenta-tema';
+
+function suscribirTema(aviso: () => void) {
+  window.addEventListener(EVENTO_TEMA, aviso);
+  window.addEventListener('storage', aviso);
+  return () => {
+    window.removeEventListener(EVENTO_TEMA, aviso);
+    window.removeEventListener('storage', aviso);
+  };
+}
+
+function leerTema(): 'dark' | 'light' {
+  const guardado = localStorage.getItem('kuenta-theme');
+  if (guardado === 'dark' || guardado === 'light') {
+    return guardado;
+  }
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+
 export function DashboardHeader({ titulo = 'Mesas y Domicilios' }: { titulo?: string }) {
   const { selectedRestaurant } = useRestaurant();
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window === 'undefined') {
-      return 'dark';
-    }
-    const savedTheme = localStorage.getItem('kuenta-theme') as 'dark' | 'light' | null;
-    if (savedTheme) {
-      return savedTheme;
-    }
-    const htmlElement = document.documentElement;
-    const bodyElement = document.body;
-    const isDark = htmlElement.classList.contains('dark') || bodyElement.classList.contains('dark');
-    return isDark ? 'dark' : 'light';
-  });
+  // Leer el tema guardado sin que el HTML del servidor y el del navegador difieran (evita pintar dos veces)
+  const theme = useSyncExternalStore(suscribirTema, leerTema, () => 'dark' as const);
+  const setTheme = (nuevo: 'dark' | 'light') => {
+    localStorage.setItem('kuenta-theme', nuevo);
+    window.dispatchEvent(new Event(EVENTO_TEMA));
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
