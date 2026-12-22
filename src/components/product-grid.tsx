@@ -1,8 +1,7 @@
 'use client';
 
 import type { Product } from '../app/[locale]/(auth)/pos/context/cart-context';
-import { Loader2, PlusCircle } from 'lucide-react';
-import Image from 'next/image';
+import { PlusCircle } from 'lucide-react';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
@@ -19,7 +18,7 @@ export default function ProductGrid({
   searchQuery,
   productos,
 }: ProductGridProps) {
-  const { addToCart, updatingItems } = useCart();
+  const { addToCart } = useCart();
 
   // Usar productos dinámicos si están disponibles, o los estáticos como fallback
   const todosLosProductos = productos || productosEstaticos;
@@ -32,44 +31,38 @@ export default function ProductGrid({
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
-      {filteredProducts.map((product) => {
-        const isAdding = updatingItems.has(product.id);
-        return (
-          <Card
-            key={product.id}
-            className={`group relative overflow-hidden transition-all duration-200 ${
-              isAdding
-                ? 'cursor-wait opacity-60'
-                : 'cursor-pointer hover:scale-105 hover:shadow-md'
-            }`}
-            onClick={() => !isAdding && addToCart(product)}
-          >
-            <div className="relative aspect-square">
-              {isAdding
-                ? (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50">
-                      <Loader2 className="h-10 w-10 animate-spin text-white" />
-                    </div>
-                  )
-                : (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                      <PlusCircle className="h-10 w-10 text-white" />
-                    </div>
-                  )}
-              <Image src={product.image || '/placeholder.svg'} alt={product.name} fill className="object-cover" />
+      {filteredProducts.map(product => (
+        <Card
+          key={product.id}
+          // content-visibility: las tarjetas fuera de pantalla no se pintan hasta que se ven
+          className="group relative cursor-pointer overflow-hidden transition-transform duration-100 [contain-intrinsic-size:auto_280px] [content-visibility:auto] active:scale-95"
+          onClick={() => addToCart(product)}
+        >
+          <div className="relative aspect-square bg-muted">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+              <PlusCircle className="h-10 w-10 text-white" />
             </div>
-            <CardContent className="p-3">
-              <div>
-                <h3 className="text-base leading-tight font-medium break-words">{product.name}</h3>
-                <p className="text-base font-semibold text-foreground">
-                  $
-                  {product.price.toFixed(2)}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
+            {/* img liviana: la foto ya viene en el tamaño justo; se decodifica sin frenar la pantalla */}
+            <img
+              src={product.image || '/placeholder.svg'}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </div>
+          <CardContent className="p-3">
+            <div>
+              <h3 className="text-base leading-tight font-medium break-words">{product.name}</h3>
+              <p className="text-base font-semibold text-foreground">
+                $
+                {product.price.toFixed(2)}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
 
       {filteredProducts.length === 0 && (
         <div className="col-span-full py-12 text-center">
