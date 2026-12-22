@@ -78,7 +78,7 @@ export default function CheckoutPage() {
       }
     }
     successParams.set('metodo', paymentMethod);
-    router.push(`/${params.locale ?? 'es'}/pos/success?${successParams.toString()}`);
+    router.push(`/pos/success?${successParams.toString()}`);
   };
 
   const getPosUrl = () => {

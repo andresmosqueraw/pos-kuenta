@@ -17,3 +17,13 @@ export function urlPOSMesa(mesa: Mesa) {
 export function urlPOSDomicilio(domicilio: DomicilioConRestaurantes) {
   return `/pos?tipo=domicilio&id=${domicilio.id}&clienteId=${domicilio.cliente_id}&restauranteId=${restauranteDeDomicilio(domicilio)}`;
 }
+
+type Enrutador = { prefetch: (href: string, opciones?: never) => void };
+
+/**
+ * Precarga la página completa (no solo su esqueleto) para que al tocar abra sin ir al servidor.
+ * Next 16 acepta { kind: 'full' } en router.prefetch aunque su tipo público no lo muestre.
+ */
+export function precargarCompleta(router: Enrutador, href: string) {
+  router.prefetch(href, { kind: 'full' } as never);
+}

@@ -1,11 +1,12 @@
 'use client';
 
 import { Check, Printer } from 'lucide-react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useThermalPrinter } from '@/hooks/useThermalPrinter';
+import { precargarCompleta } from '@/utils/RutasPOS';
 import { useCart } from '../context/cart-context';
 import { olvidarPago, pagoDe } from '../datos/pago';
 import { claveCarrito, useDatosPOS } from '../datos/pos-store';
@@ -25,7 +26,6 @@ const SEGUNDOS_VOLVER = 3;
 export default function SuccessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const routeParams = useParams<{ locale: string }>();
   const { cart, cartTotal, clearCart } = useCart();
   const { print } = useThermalPrinter();
 
@@ -37,8 +37,7 @@ export default function SuccessPage() {
   const tipo = searchParams.get('tipo');
   const pedidoId = searchParams.get('id');
   const clave = restauranteId && tipo && pedidoId ? claveCarrito(restauranteId, tipo, pedidoId) : '';
-  const locale = routeParams.locale ?? 'es';
-  const urlMesas = restauranteId ? `/${locale}/dashboard?restauranteId=${restauranteId}` : `/${locale}/dashboard`;
+  const urlMesas = restauranteId ? `/dashboard?restauranteId=${restauranteId}` : '/dashboard';
 
   // El cobro se registra por detrás: el recibo se ve ya y confirma cuando el servidor responde
   const [estadoPago, setEstadoPago] = useState<'registrando' | 'ok' | 'error' | 'desconocido'>(() => (ventaId ? 'ok' : 'registrando'));
@@ -61,7 +60,7 @@ export default function SuccessPage() {
   const [segundos, setSegundos] = useState<number | null>(() => (ventaId ? SEGUNDOS_VOLVER : null));
 
   useEffect(() => {
-    router.prefetch(urlMesas);
+    precargarCompleta(router, urlMesas);
     if (ventaId) {
       return;
     }
@@ -94,7 +93,7 @@ export default function SuccessPage() {
     const p = new URLSearchParams(searchParams.toString());
     p.delete('metodo');
     p.delete('ventaId');
-    router.push(`/${locale}/pos?${p.toString()}`);
+    router.push(`/pos?${p.toString()}`);
   };
 
   useEffect(() => {

@@ -9,6 +9,7 @@ import CategorySidebar from '@/components/category-sidebar';
 import ProductGrid from '@/components/product-grid';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { precargarCompleta } from '@/utils/RutasPOS';
 import { EsqueletoPOS } from './components/EsqueletoPOS';
 import { GestionProductos } from './components/GestionProductos';
 import { datosFrescos, recargarDatosPOS, useDatosPOS } from './datos/pos-store';
@@ -55,7 +56,7 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
   // Volver a mesas queda listo para abrir sin esperar
   useEffect(() => {
     if (restauranteId) {
-      router.prefetch(`/dashboard?restauranteId=${restauranteId}`);
+      precargarCompleta(router, `/dashboard?restauranteId=${restauranteId}`);
     }
   }, [restauranteId, router]);
 

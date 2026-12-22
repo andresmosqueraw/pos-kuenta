@@ -1,12 +1,13 @@
 'use client';
 
 import { CreditCard, Minus, Plus, ShoppingCart, Trash2, Wallet } from 'lucide-react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
+import { precargarCompleta } from '@/utils/RutasPOS';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
 import { iniciarPago } from '../app/[locale]/(auth)/pos/datos/pago';
 import { claveCarrito } from '../app/[locale]/(auth)/pos/datos/pos-store';
@@ -17,7 +18,6 @@ const BOTON_GRIS = 'border-0 bg-neutral-200 text-neutral-900 hover:bg-neutral-30
 export default function CartSidebar() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = useParams<{ locale: string }>();
   const { cart, removeFromCart, updateQuantity, cartTotal, itemCount, isLoading, sincronizar, errorGuardado } = useCart();
   // Cobro en un toque: el método elegido aquí (efectivo por defecto) y el valor exacto
   const [metodo, setMetodo] = useState<'cash' | 'card'>('cash');
@@ -37,13 +37,13 @@ export default function CartSidebar() {
   const urlRecibo = () => {
     const p = parametrosPedido();
     p.set('metodo', metodo);
-    return `/${params.locale ?? 'es'}/pos/success?${p.toString()}`;
+    return `/pos/success?${p.toString()}`;
   };
 
   // El recibo y la pantalla de cambio quedan listos para abrir sin esperar
   useEffect(() => {
-    router.prefetch(urlRecibo());
-    router.prefetch(`/${params.locale ?? 'es'}/pos/checkout?${parametrosPedido().toString()}`);
+    precargarCompleta(router, urlRecibo());
+    precargarCompleta(router, `/pos/checkout?${parametrosPedido().toString()}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metodo]);
 
@@ -71,7 +71,7 @@ export default function CartSidebar() {
 
   /** Pantalla de pago con teclado, solo cuando hay que calcular el cambio. */
   const handleConCambio = () => {
-    router.push(`/${params.locale ?? 'es'}/pos/checkout?${parametrosPedido().toString()}`);
+    router.push(`/pos/checkout?${parametrosPedido().toString()}`);
   };
 
   const ocupado = cobrando || isLoading;

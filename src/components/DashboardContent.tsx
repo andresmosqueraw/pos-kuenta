@@ -8,7 +8,7 @@ import { claveCarrito, guardarCarrito, marcarCajaLista, precargarDatosPOS, traer
 import { DomiciliosCard } from '@/components/DomiciliosCard';
 import { MesasCard } from '@/components/MesasCard';
 import { useRestaurant } from '@/contexts/RestaurantContext';
-import { restauranteDeDomicilio, urlPOSDomicilio, urlPOSMesa } from '@/utils/RutasPOS';
+import { precargarCompleta, restauranteDeDomicilio, urlPOSDomicilio, urlPOSMesa } from '@/utils/RutasPOS';
 
 export function DashboardContent({
   todasLasMesas,
@@ -81,7 +81,7 @@ export function DashboardContent({
   // Dejar listo el POS de cada mesa y domicilio, y traer los pedidos abiertos
   React.useEffect(() => {
     for (const mesa of mesasFiltradas) {
-      router.prefetch(urlPOSMesa(mesa));
+      precargarCompleta(router, urlPOSMesa(mesa));
       if (mesasConCarrito.includes(mesa.id)) {
         void traerCarrito(mesa.restaurante_id, 'mesa', mesa.id);
       } else {
@@ -90,7 +90,7 @@ export function DashboardContent({
     }
     for (const domicilio of domiciliosFiltrados) {
       const rid = restauranteDeDomicilio(domicilio);
-      router.prefetch(urlPOSDomicilio(domicilio));
+      precargarCompleta(router, urlPOSDomicilio(domicilio));
       if (domiciliosConCarrito.includes(domicilio.id)) {
         void traerCarrito(rid, 'domicilio', domicilio.id);
       } else {
