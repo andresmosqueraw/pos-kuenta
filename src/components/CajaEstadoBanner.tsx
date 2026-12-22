@@ -50,6 +50,7 @@ export function CajaEstadoBanner({
             abrirDespues={estado.vencida}
             abiertoInicial={abrirAlCargar && estado.vencida}
             irAlTerminar={mesas}
+            escucharPedido={estado.vencida}
           >
             <Button size="lg" variant={estado.vencida ? 'default' : 'outline'} className="shrink-0">
               {estado.vencida ? 'Cerrar y abrir la de hoy' : 'Cerrar caja'}
@@ -99,6 +100,7 @@ export function CajaEstadoBanner({
         ultimaBase={datos.ultimaBase}
         abiertoInicial={abrirAlCargar}
         irAlTerminar={mesas}
+        escucharPedido
       >
         <Button size="lg" className="shrink-0">Abrir caja</Button>
       </CajaRapida>

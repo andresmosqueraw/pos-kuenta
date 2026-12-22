@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
+import { pedirCaja } from '@/components/caja/pedirCaja';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -16,9 +17,11 @@ export function DomiciliosCard({
   domicilios,
   domiciliosConCarrito = EMPTY_ARRAY,
   className,
+  cajaLista = true,
 }: {
   domicilios: DomicilioConRestaurantes[];
   domiciliosConCarrito?: number[];
+  cajaLista?: boolean;
   className?: string;
 }) {
   const [filter, setFilter] = React.useState('');
@@ -75,7 +78,12 @@ export function DomiciliosCard({
   };
 
   const handleRowClick = (domicilio: DomicilioConRestaurantes) => {
-    router.push(`/pos?tipo=domicilio&id=${domicilio.id}&clienteId=${domicilio.cliente_id}&restauranteId=${getRestauranteId(domicilio)}`);
+    const destino = `/pos?tipo=domicilio&id=${domicilio.id}&clienteId=${domicilio.cliente_id}&restauranteId=${getRestauranteId(domicilio)}`;
+    if (!cajaLista) {
+      pedirCaja(destino);
+      return;
+    }
+    router.push(destino);
   };
 
   return (

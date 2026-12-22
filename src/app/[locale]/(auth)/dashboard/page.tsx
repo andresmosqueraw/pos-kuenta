@@ -13,6 +13,7 @@ import {
   getMesasConCarritoActivo,
 } from '@/services/restaurante.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
+import { estadoCaja } from '@/utils/DiaTrabajo';
 
 export default async function Page({
   searchParams,
@@ -49,6 +50,7 @@ export default async function Page({
         todosLosDomicilios={domicilios}
         mesasConCarrito={mesasConCarrito}
         domiciliosConCarrito={domiciliosConCarrito}
+        cajaLista={!!caja && !estadoCaja(caja).vencida}
       />
     </DashboardShell>
   );

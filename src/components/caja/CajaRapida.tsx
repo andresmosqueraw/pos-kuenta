@@ -1,10 +1,12 @@
 'use client';
 
 import type { Sugerencia } from './TecladoMonto';
+import type { PedidoCaja } from '@/components/caja/pedirCaja';
 import { CheckCircle2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { abrirCajaRapidaAction, cerrarCajaRapidaAction } from '@/app/[locale]/(auth)/dashboard/caja/actions';
+import { EVENTO_PEDIR_CAJA } from '@/components/caja/pedirCaja';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -46,6 +48,7 @@ export function CajaRapida({
   abrirDespues = false,
   abiertoInicial = false,
   irAlTerminar,
+  escucharPedido = false,
   children,
 }: {
   restauranteId: number;
@@ -56,6 +59,8 @@ export function CajaRapida({
   abiertoInicial?: boolean;
   /** Al terminar (o cerrar la ventana tras cerrar la caja), ir a esta ruta en vez de refrescar. */
   irAlTerminar?: string;
+  /** Abrirse cuando una mesa o domicilio pide entrar al POS sin caja; al abrirla, seguir a ese POS. */
+  escucharPedido?: boolean;
   /** Botón que abre la ventana. */
   children: React.ReactNode;
 }) {
@@ -69,6 +74,19 @@ export function CajaRapida({
   const [verNota, setVerNota] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
+  const [destino, setDestino] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!escucharPedido) {
+      return;
+    }
+    const alPedir = (e: Event) => {
+      setDestino((e as CustomEvent<PedidoCaja>).detail.destino);
+      setAbierto(true);
+    };
+    window.addEventListener(EVENTO_PEDIR_CAJA, alPedir);
+    return () => window.removeEventListener(EVENTO_PEDIR_CAJA, alPedir);
+  }, [escucharPedido]);
 
   const bases = useMemo(() => sugerenciasBase(ultimaBase), [ultimaBase]);
   const monto = valor === '' ? null : Number(valor);
@@ -90,6 +108,7 @@ export function CajaRapida({
       }
       setPaso(pasoInicial);
       setCerrada(false);
+      setDestino(null);
       setValor('');
       setNota('');
       setVerNota(false);
@@ -106,6 +125,15 @@ export function CajaRapida({
       const r = await abrirCajaRapidaAction(restauranteId, monto);
       if (r.error) {
         setError(r.error);
+        return;
+      }
+      const ir = destino;
+      if (ir) {
+        // Venía de tocar una mesa o domicilio: seguir directo a su POS
+        setCerrada(false);
+        setDestino(null);
+        setAbierto(false);
+        router.push(ir);
         return;
       }
       // Si antes se cerró la caja anterior, reiniciar() ya llama a terminar()

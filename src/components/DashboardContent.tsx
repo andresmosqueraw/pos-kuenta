@@ -13,11 +13,14 @@ export function DashboardContent({
   todosLosDomicilios,
   mesasConCarrito,
   domiciliosConCarrito,
+  cajaLista = true,
 }: {
   todasLasMesas: Mesa[];
   todosLosDomicilios: DomicilioConRestaurantes[];
   mesasConCarrito: number[];
   domiciliosConCarrito: number[];
+  /** Hay caja abierta de hoy; si no, tocar una mesa abre la ventana de caja. */
+  cajaLista?: boolean;
 }) {
   const { selectedRestaurant } = useRestaurant();
   const router = useRouter();
@@ -182,8 +185,8 @@ export function DashboardContent({
       </div>
 
       <div className="flex flex-col gap-6">
-        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasConCarrito} />
-        <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} />
+        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasConCarrito} cajaLista={cajaLista} />
+        <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
       </div>
     </div>
   );

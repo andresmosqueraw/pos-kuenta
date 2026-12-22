@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
+import { pedirCaja } from '@/components/caja/pedirCaja';
 import { Input } from '@/components/ui/input';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 import { cn } from '@/lib/utils';
@@ -17,9 +18,11 @@ export function MesasCard({
   mesas,
   mesasConCarrito = EMPTY_ARRAY,
   className,
+  cajaLista = true,
 }: {
   mesas: Mesa[];
   mesasConCarrito?: number[];
+  cajaLista?: boolean;
   className?: string;
 }) {
   const { selectedRestaurant } = useRestaurant();
@@ -90,7 +93,12 @@ export function MesasCard({
     };
 
     const handleRowClick = (mesa: Mesa) => {
-      router.push(`/pos?tipo=mesa&id=${mesa.id}&numero=${mesa.numero_mesa}&restauranteId=${mesa.restaurante_id}`);
+      const destino = `/pos?tipo=mesa&id=${mesa.id}&numero=${mesa.numero_mesa}&restauranteId=${mesa.restaurante_id}`;
+      if (!cajaLista) {
+        pedirCaja(destino);
+        return;
+      }
+      router.push(destino);
     };
 
     return (
