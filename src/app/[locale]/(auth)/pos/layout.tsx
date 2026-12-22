@@ -3,8 +3,8 @@ import type React from 'react';
 import { CartProviderWrapper } from './components/CartProviderWrapper';
 
 export const metadata: Metadata = {
-  title: 'POS System',
-  description: 'Point of Sale System',
+  title: 'Punto de venta · Kuenta',
+  description: 'Punto de venta',
 };
 
 export default function POSLayout({

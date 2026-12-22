@@ -1,62 +1,62 @@
 {
   "RootLayout": {
-    "home_link": "Home",
-    "about_link": "About",
-    "counter_link": "Counter",
-    "portfolio_link": "Portfolio",
-    "sign_in_link": "Sign in",
-    "sign_up_link": "Sign up"
+    "home_link": "Inicio",
+    "about_link": "Acerca de",
+    "counter_link": "Contador",
+    "portfolio_link": "Portafolio",
+    "sign_in_link": "Iniciar sesión",
+    "sign_up_link": "Crear cuenta"
   },
   "BaseTemplate": {
-    "description": "Starter code for your Nextjs Boilerplate with Tailwind CSS",
-    "made_with": "Made with <author></author>."
+    "description": "Punto de venta para restaurantes",
+    "made_with": "Hecho con <author></author>."
   },
   "Index": {
-    "meta_title": "Next.js Boilerplate Presentation",
-    "meta_description": "Next js Boilerplate is the perfect starter code for your project. Build your React application with the Next.js framework.",
-    "sponsors_title": "Sponsors"
+    "meta_title": "Kuenta",
+    "meta_description": "Punto de venta para restaurantes.",
+    "sponsors_title": "Patrocinadores"
   },
   "SignIn": {
-    "meta_title": "Sign in",
-    "meta_description": "Seamlessly sign in to your account with our user-friendly login process."
+    "meta_title": "Iniciar sesión",
+    "meta_description": "Entra a tu cuenta de Kuenta."
   },
   "SignUp": {
-    "meta_title": "Sign up",
-    "meta_description": "Effortlessly create an account through our intuitive sign-up process."
+    "meta_title": "Crear cuenta",
+    "meta_description": "Crea tu cuenta de Kuenta."
   },
   "Dashboard": {
-    "meta_title": "Dashboard",
-    "hello_message": "Hello {email}!",
-    "alternative_message": "Need advanced features? Multi-tenancy & Teams, Roles & Permissions, Shadcn UI, End-to-End Typesafety with oRPC, Stripe Payment, Light / Dark mode. Try <url></url>."
+    "meta_title": "Panel",
+    "hello_message": "¡Hola {email}!",
+    "alternative_message": "¿Necesitas más funciones? <url></url>."
   },
   "UserProfile": {
-    "meta_title": "User Profile",
-    "signed_in_as": "Signed in as"
+    "meta_title": "Mi cuenta",
+    "signed_in_as": "Sesión iniciada como"
   },
   "DashboardLayout": {
-    "dashboard_link": "Dashboard",
-    "user_profile_link": "Manage your account",
-    "sign_out": "Sign out"
+    "dashboard_link": "Panel",
+    "user_profile_link": "Administrar tu cuenta",
+    "sign_out": "Cerrar sesión"
   },
   "AuthForm": {
-    "sign_in_title": "Sign in",
-    "sign_in_description": "Enter your email and password to access your account.",
-    "sign_up_title": "Create an account",
-    "sign_up_description": "Enter your email and choose a password.",
-    "email": "Email address",
-    "password": "Password",
-    "sign_in_button": "Sign in",
-    "sign_up_button": "Create account",
-    "loading": "Please wait…",
-    "no_account": "Don't have an account?",
-    "have_account": "Already have an account?",
-    "sign_up_link": "Sign up",
-    "sign_in_link": "Sign in",
-    "invalid_credentials": "Invalid email or password.",
-    "link_error": "The link is invalid or has expired. Please try again.",
-    "check_email_title": "Check your email",
-    "check_email_description": "We sent a confirmation link to {email}. Open it to activate your account.",
-    "sign_out": "Sign out",
-    "email_confirmed": "Your email is confirmed. Sign in to continue."
+    "sign_in_title": "Iniciar sesión",
+    "sign_in_description": "Escribe tu correo y contraseña para entrar a tu cuenta.",
+    "sign_up_title": "Crear una cuenta",
+    "sign_up_description": "Escribe tu correo y elige una contraseña.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "sign_in_button": "Iniciar sesión",
+    "sign_up_button": "Crear cuenta",
+    "loading": "Espera un momento…",
+    "no_account": "¿No tienes cuenta?",
+    "have_account": "¿Ya tienes cuenta?",
+    "sign_up_link": "Crear cuenta",
+    "sign_in_link": "Iniciar sesión",
+    "invalid_credentials": "Correo o contraseña incorrectos.",
+    "link_error": "El enlace no es válido o ya venció. Inténtalo de nuevo.",
+    "check_email_title": "Revisa tu correo",
+    "check_email_description": "Enviamos un enlace de confirmación a {email}. Ábrelo para activar tu cuenta.",
+    "sign_out": "Cerrar sesión",
+    "email_confirmed": "Tu correo quedó confirmado. Inicia sesión para continuar."
   }
 }

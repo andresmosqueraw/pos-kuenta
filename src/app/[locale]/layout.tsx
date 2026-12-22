@@ -3,12 +3,12 @@ import type React from 'react';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import { NextIntlClientProvider } from 'next-intl';
+import { SCRIPT_TEMA } from '@/utils/TemaScript';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.app',
+  title: 'Kuenta',
+  description: 'Punto de venta para restaurantes',
 };
 
 export default function RootLayout({
@@ -17,7 +17,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="es" suppressHydrationWarning>
       <head>
         <style>
           {`
@@ -28,8 +28,11 @@ html {
 }
         `}
         </style>
+        {/* Claro por defecto; oscuro solo si el usuario lo eligió en Ajustes (antes de pintar, sin parpadeo) */}
+        {/* eslint-disable-next-line react-dom/no-dangerously-set-innerhtml */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
-      <body className="dark">
+      <body suppressHydrationWarning>
         {/* Makes translations available to Client Components (useTranslations) */}
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>

@@ -2,9 +2,9 @@ import type { RestauranteConRol } from '@/types/database';
 
 import Link from 'next/link';
 import * as React from 'react';
+import { CuentaMenu } from '@/components/CuentaMenu';
 import { RestaurantSwitcher } from '@/components/restaurant-switcher';
 import { SearchForm } from '@/components/search-form';
-import { SignOutButton } from '@/components/SignOutButton';
 import {
   Sidebar,
   SidebarContent,
@@ -36,11 +36,13 @@ export function AppSidebar({
   restaurantes,
   restauranteId,
   seccion,
+  email,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   restaurantes: RestauranteConRol[];
   restauranteId?: number;
   seccion: SeccionDashboard;
+  email?: string;
 }) {
   const query = restauranteId ? `?restauranteId=${restauranteId}` : '';
   const esAdmin = restaurantes.find(r => r.id === restauranteId)?.rol === 'admin';
@@ -66,21 +68,9 @@ export function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Cuenta</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/dashboard/locales/nuevo">Crear otro local</Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <SignOutButton className="w-full justify-start" />
+        <CuentaMenu email={email} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

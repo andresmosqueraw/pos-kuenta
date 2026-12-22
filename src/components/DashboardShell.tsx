@@ -5,18 +5,23 @@ import { DashboardHeader } from '@/components/dashboard-header';
 import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { RestaurantProvider } from '@/contexts/RestaurantContext';
+import { getEmailActual } from '@/services/local-seleccionado';
 
-export function DashboardShell({
+export async function DashboardShell({
   restaurantes,
   restauranteSeleccionado,
   seccion,
+  accion,
   children,
 }: {
   restaurantes: RestauranteConRol[];
   restauranteSeleccionado: RestauranteConRol | undefined;
   seccion: SeccionDashboard;
+  /** Botón del encabezado (en Mesas: abrir o cerrar caja). */
+  accion?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const email = await getEmailActual();
   return (
     <RestaurantProvider defaultRestaurant={restauranteSeleccionado}>
       <RestaurantUrlSync restaurantes={restaurantes} />
@@ -25,9 +30,10 @@ export function DashboardShell({
           restaurantes={restaurantes}
           restauranteId={restauranteSeleccionado?.id}
           seccion={seccion}
+          email={email}
         />
         <SidebarInset>
-          <DashboardHeader titulo={tituloSeccion(seccion)} />
+          <DashboardHeader titulo={tituloSeccion(seccion)} accion={accion} />
           {children}
         </SidebarInset>
       </SidebarProvider>

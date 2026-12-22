@@ -1,4 +1,4 @@
-import { CajaEstadoBanner } from '@/components/CajaEstadoBanner';
+import { CajaBotonHeader } from '@/components/CajaEstadoBanner';
 import { DashboardContent } from '@/components/DashboardContent';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
@@ -41,10 +41,14 @@ export default async function Page({
   const datosCaja = await getDatosCajaRapida(seleccionado.id, caja);
 
   return (
-    <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="mesas">
-      <div className="flex flex-col gap-2 px-6 pt-6">
+    <DashboardShell
+      restaurantes={restaurantes}
+      restauranteSeleccionado={seleccionado}
+      seccion="mesas"
+      accion={<CajaBotonHeader caja={caja} restauranteId={seleccionado.id} datos={datosCaja} abrirAlCargar={pedirCaja === '1'} />}
+    >
+      <div className="flex flex-col gap-2 px-6 pt-6 empty:hidden">
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
-        <CajaEstadoBanner caja={caja} restauranteId={seleccionado.id} datos={datosCaja} abrirAlCargar={pedirCaja === '1'} />
       </div>
       <DashboardContent
         todasLasMesas={mesas}

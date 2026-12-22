@@ -10,6 +10,9 @@ import { MesasCard } from '@/components/MesasCard';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 import { precargarCompleta, restauranteDeDomicilio, urlPOSDomicilio, urlPOSMesa } from '@/utils/RutasPOS';
 
+// Domicilios: ocultos por ahora (poner en true para mostrarlos de nuevo)
+const MOSTRAR_DOMICILIOS = false;
+
 export function DashboardContent({
   todasLasMesas,
   todosLosDomicilios,
@@ -129,7 +132,9 @@ export function DashboardContent({
 
       <div className="flex flex-col gap-6">
         <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} />
-        <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
+        {MOSTRAR_DOMICILIOS && (
+          <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
+        )}
       </div>
     </div>
   );

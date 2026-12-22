@@ -107,3 +107,61 @@ export function CajaEstadoBanner({
     </div>
   );
 }
+
+/** Botón de caja del encabezado de Mesas: "Abrir caja" o "Cerrar caja" según el caso. */
+export function CajaBotonHeader({
+  caja,
+  restauranteId,
+  datos,
+  abrirAlCargar = false,
+}: {
+  caja: CajaSesion | null;
+  restauranteId: number;
+  datos: DatosCajaRapida;
+  abrirAlCargar?: boolean;
+}) {
+  const mesas = `/dashboard?restauranteId=${restauranteId}`;
+
+  if (!caja) {
+    return (
+      <CajaRapida
+        restauranteId={restauranteId}
+        ultimaBase={datos.ultimaBase}
+        abiertoInicial={abrirAlCargar}
+        irAlTerminar={mesas}
+        escucharPedido
+      >
+        <Button className="shrink-0 gap-2">
+          <LockOpen className="size-4" />
+          Abrir caja
+        </Button>
+      </CajaRapida>
+    );
+  }
+
+  const estado = estadoCaja(caja);
+  const titulo = estado.vencida
+    ? `La caja es de un día anterior (${formatearFechaHora(caja.abierta_en)}): ciérrala y abre la de hoy`
+    : `Caja abierta desde ${formatearFechaHora(caja.abierta_en)}`;
+
+  return (
+    <CajaRapida
+      restauranteId={restauranteId}
+      ultimaBase={datos.ultimaBase}
+      caja={datos.cajaParaCerrar}
+      abrirDespues={estado.vencida}
+      abiertoInicial={abrirAlCargar && estado.vencida}
+      irAlTerminar={mesas}
+      escucharPedido={estado.vencida}
+    >
+      <Button
+        variant={estado.vencida ? 'destructive' : 'outline'}
+        className="shrink-0 gap-2"
+        title={titulo}
+      >
+        {estado.vencida ? <AlertTriangle className="size-4" /> : <Lock className="size-4" />}
+        Cerrar caja
+      </Button>
+    </CajaRapida>
+  );
+}
