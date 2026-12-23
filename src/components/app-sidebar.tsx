@@ -12,7 +12,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -29,6 +28,9 @@ const secciones: { id: SeccionDashboard; title: string; path: string; soloAdmin?
   { id: 'caja', title: 'Historial de caja', path: '/dashboard/caja' },
   { id: 'administrar', title: 'Administrar local', path: '/dashboard/administrar', soloAdmin: true },
 ];
+
+// Poner en true para mostrar de nuevo el buscador del menú lateral
+const MOSTRAR_BUSCADOR = false;
 
 export function tituloSeccion(seccion: SeccionDashboard): string {
   return secciones.find(s => s.id === seccion)?.title ?? '';
@@ -57,11 +59,11 @@ export function AppSidebar({
       <SidebarHeader>
         <div className="px-2 pt-1 pb-2 text-xl font-bold tracking-tight">Kuenta</div>
         <RestaurantSwitcher restaurantes={restaurantes} />
-        <SearchForm />
+        {/* Buscador del menú: oculto por ahora */}
+        {MOSTRAR_BUSCADOR && <SearchForm />}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Local</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {visibles.map(item => (

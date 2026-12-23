@@ -15,6 +15,9 @@ type EstadoVisual = 'disponible' | 'ocupada';
 
 const EMPTY_ARRAY: number[] = [];
 
+// Poner en true para mostrar de nuevo el buscador de mesas
+const MOSTRAR_BUSCADOR_MESAS = false;
+
 export function MesasCard({
   mesas,
   mesasConCarrito = EMPTY_ARRAY,
@@ -191,7 +194,8 @@ export function MesasCard({
             </span>
           </div>
         </div>
-        <div className="relative">
+        {/* Buscador de mesas: oculto por ahora (MOSTRAR_BUSCADOR_MESAS) */}
+        <div className={MOSTRAR_BUSCADOR_MESAS ? 'relative' : 'hidden'}>
           <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Buscar mesa..."

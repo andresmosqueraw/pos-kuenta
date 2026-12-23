@@ -48,12 +48,9 @@ export function RestaurantSwitcher({
               <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <Store className="size-4" />
               </div>
-              <div className="flex flex-col gap-0.5 leading-none">
-                <span className="font-medium">Local</span>
-                <span className="text-xs">
-                  {selectedRestaurant?.nombre || 'Seleccionar'}
-                </span>
-              </div>
+              <span className="truncate font-medium">
+                {selectedRestaurant?.nombre || 'Elegir local'}
+              </span>
               <ChevronsUpDown className="ml-auto" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
