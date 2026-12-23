@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { LogoLocal } from '@/components/logo-local';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -52,6 +53,7 @@ export function DashboardHeader({ titulo = 'Mesas y Domicilios', accion }: { tit
             className="mr-2 data-[orientation=vertical]:h-4"
           />
           <div className="flex min-w-0 items-center gap-3">
+            {selectedRestaurant && <LogoLocal local={selectedRestaurant} className="size-9" />}
             <Breadcrumb className="min-w-0">
               <BreadcrumbList>
                 <BreadcrumbItem>

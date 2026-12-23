@@ -1,8 +1,9 @@
 'use client';
 
 import type { Restaurante } from '@/types/database';
-import { Check, ChevronsUpDown, Store } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
+import { LogoLocal } from '@/components/logo-local';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,9 +46,7 @@ export function RestaurantSwitcher({
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <Store className="size-4" />
-              </div>
+              <LogoLocal local={selectedRestaurant} />
               <span className="truncate font-medium">
                 {selectedRestaurant?.nombre || 'Elegir local'}
               </span>
@@ -70,6 +69,7 @@ export function RestaurantSwitcher({
                       key={restaurante.id}
                       onSelect={() => handleSelectRestaurant(restaurante)}
                     >
+                      <LogoLocal local={restaurante} className="size-7 rounded-md" />
                       <div className="flex flex-col">
                         <span className="font-medium">{restaurante.nombre}</span>
                         {restaurante.direccion && (
