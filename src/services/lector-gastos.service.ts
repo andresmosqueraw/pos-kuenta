@@ -1,11 +1,72 @@
 import type { DiaLeido, PaginaLeida, TipoDocumento } from '@/utils/LecturaGastos';
 
-const MODELO = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-// Cuánto "piensa" el modelo: low es varias veces más rápido y basta para transcribir
+// Cuánto "piensa" Gemini: low es varias veces más rápido y basta para transcribir
 const PENSAR = process.env.GEMINI_THINKING || 'low';
-// Detalle con que mira la imagen: ultra_high ayuda con dígitos pequeños escritos a mano
+// Detalle con que Gemini mira la imagen: ultra_high ayuda con dígitos pequeños escritos a mano
 const RESOLUCION = process.env.GEMINI_RESOLUCION || 'media_resolution_ultra_high';
 const URL_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+/**
+ * Orden en que se intenta leer cada página. Primero todo lo gratis; la llave de pago
+ * de Gemini (GEMINI_API_KEY) solo se usa cuando las gratis están agotadas.
+ * Un proveedor sin llave configurada se salta.
+ */
+type Proveedor = {
+  nombre: string;
+  tipo: 'gemini' | 'openai';
+  llave: string | undefined;
+  modelo: string;
+  url?: string;
+  /** El modelo acepta esquema JSON y opciones de Gemini 3 (pensar, resolución) */
+  completo?: boolean;
+  gratis: boolean;
+};
+
+function cadena(): Proveedor[] {
+  const gratis = process.env.GEMINI_API_KEY_GRATIS;
+  const gemini = (modelo: string, completo = true): Proveedor =>
+    ({ nombre: `Gemini gratis (${modelo})`, tipo: 'gemini', llave: gratis, modelo, completo, gratis: true });
+  return [
+    // Google AI Studio, plan gratis: cada modelo tiene su propio cupo diario
+    gemini(process.env.GEMINI_MODEL || 'gemini-3.8-flash'),
+    gemini('gemini-3.6-flash'),
+    gemini('gemini-3-flash-preview'),
+    gemini('gemini-3.5-flash-lite'),
+    gemini('gemini-3.1-flash-lite'),
+    gemini('gemma-4-31b-it', false),
+    // OpenRouter: modelos gratis con visión (50 lecturas al día en total)
+    {
+      nombre: 'OpenRouter gratis',
+      tipo: 'openai',
+      llave: process.env.OPENROUTER_API_KEY,
+      modelo: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-super-vl:free',
+      url: 'https://openrouter.ai/api/v1/chat/completions',
+      gratis: true,
+    },
+    // Groq: plan gratis (100 lecturas al día)
+    {
+      nombre: 'Groq gratis',
+      tipo: 'openai',
+      llave: process.env.GROQ_API_KEY,
+      modelo: process.env.GROQ_MODEL || 'qwen/qwen3.8-27b',
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      gratis: true,
+    },
+    // Último recurso: Gemini con la llave de pago
+    {
+      nombre: 'Gemini de pago',
+      tipo: 'gemini',
+      llave: process.env.GEMINI_API_KEY,
+      modelo: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+      completo: true,
+      gratis: false,
+    },
+  ];
+}
+
+// Proveedores agotados en esta instancia del servidor: clave → hasta cuándo (ms)
+const agotados = new Map<string, number>();
+const claveDe = (p: Proveedor) => `${p.nombre}|${p.modelo}`;
 
 const numeroONull = { type: ['number', 'null'] };
 
@@ -117,67 +178,184 @@ function limpiarDia(d: DiaLeido): DiaLeido {
   };
 }
 
-/** Lee una página (imagen) con Gemini y devuelve los datos sin guardar nada. */
+class FalloProveedor extends Error {
+  constructor(message: string, readonly pausa: number) {
+    super(message);
+  }
+}
+
+/** Esquema con additionalProperties: false en cada objeto (lo exigen los modelos estilo OpenAI). */
+function esquemaEstricto(nodo: unknown): unknown {
+  if (Array.isArray(nodo)) {
+    return nodo.map(esquemaEstricto);
+  }
+  if (nodo && typeof nodo === 'object') {
+    const copia = Object.fromEntries(Object.entries(nodo).map(([k, v]) => [k, esquemaEstricto(v)]));
+    const tipo = (copia as { type?: unknown }).type;
+    if (tipo === 'object' || (Array.isArray(tipo) && tipo.includes('object'))) {
+      return { ...copia, additionalProperties: false };
+    }
+    return copia;
+  }
+  return nodo;
+}
+
+const PIDE_JSON = `\n\nResponde SOLO con un objeto JSON (sin texto antes ni después) que siga este esquema:\n${JSON.stringify(ESQUEMA)}`;
+
+/** Saca el JSON de la respuesta aunque venga entre ```json ... ``` o con texto alrededor. */
+function extraerJson(texto: string): PaginaLeida {
+  const limpio = texto.replace(/<think>[\s\S]*?<\/think>/g, '');
+  const inicio = limpio.indexOf('{');
+  const fin = limpio.lastIndexOf('}');
+  if (inicio < 0 || fin <= inicio) {
+    throw new SyntaxError('sin JSON');
+  }
+  return JSON.parse(limpio.slice(inicio, fin + 1)) as PaginaLeida;
+}
+
+/** Cuánto dejar quieto un proveedor según su respuesta de error, en segundos. */
+function pausaPorError(estado: number, cuerpo: string, retryAfter: string | null): number {
+  if (estado === 429) {
+    // Cupo del día agotado: se vuelve a probar en una hora
+    if (/per ?day|RPD|daily|free-models-per-day/i.test(cuerpo)) {
+      return 3600;
+    }
+    return Number(cuerpo.match(/"retryDelay":\s*"(\d+)/)?.[1] ?? retryAfter ?? 60);
+  }
+  if (estado === 401 || estado === 402 || estado === 403 || (estado === 400 && /API key|api_key|invalid.*key/i.test(cuerpo))) {
+    return 3600; // llave mala o sin saldo
+  }
+  if (estado === 404) {
+    return 6 * 3600; // el modelo no existe para esa llave
+  }
+  return 20; // error del servidor del proveedor
+}
+
+async function llamarGemini(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string, completo: boolean) {
+  const respuesta = await fetch(`${URL_GEMINI}/${p.modelo}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': p.llave! },
+    signal: AbortSignal.timeout(110_000),
+    body: JSON.stringify({
+      contents: [{
+        parts: [
+          completo
+            ? { inlineData: { mimeType: imagen.mime, data: imagen.base64 }, mediaResolution: { level: RESOLUCION } }
+            : { inlineData: { mimeType: imagen.mime, data: imagen.base64 } },
+          { text: completo ? prompt : prompt + PIDE_JSON },
+        ],
+      }],
+      generationConfig: completo
+        ? { temperature: 0, thinkingConfig: { thinkingLevel: PENSAR }, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: ESQUEMA } } }
+        : { temperature: 0 },
+    }),
+  });
+  const cuerpo = await respuesta.text();
+  if (!respuesta.ok) {
+    return { ok: false as const, estado: respuesta.status, cuerpo, retryAfter: respuesta.headers.get('retry-after') };
+  }
+  const datos = JSON.parse(cuerpo) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+  const texto = datos.candidates?.[0]?.content?.parts?.filter(x => !x.thought).map(x => x.text ?? '').join('') ?? '';
+  return { ok: true as const, texto };
+}
+
+async function llamarOpenAI(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string) {
+  const respuesta = await fetch(p.url!, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${p.llave}` },
+    signal: AbortSignal.timeout(110_000),
+    body: JSON.stringify({
+      model: p.modelo,
+      temperature: 0,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: prompt + PIDE_JSON },
+          { type: 'image_url', image_url: { url: `data:${imagen.mime};base64,${imagen.base64}` } },
+        ],
+      }],
+      response_format: { type: 'json_schema', json_schema: { name: 'pagina', strict: true, schema: esquemaEstricto(ESQUEMA) } },
+    }),
+  });
+  const cuerpo = await respuesta.text();
+  if (!respuesta.ok) {
+    return { ok: false as const, estado: respuesta.status, cuerpo, retryAfter: respuesta.headers.get('retry-after') };
+  }
+  const datos = JSON.parse(cuerpo) as { choices?: { message?: { content?: string } }[] };
+  return { ok: true as const, texto: datos.choices?.[0]?.message?.content ?? '' };
+}
+
+/** Intenta leer con un proveedor; lanza FalloProveedor si hay que pasar al siguiente. */
+async function leerCon(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string): Promise<PaginaLeida> {
+  let r = p.tipo === 'gemini'
+    ? await llamarGemini(p, imagen, prompt, Boolean(p.completo))
+    : await llamarOpenAI(p, imagen, prompt);
+  // Algunos modelos no aceptan esquema u opciones avanzadas: se repite en modo sencillo
+  if (!r.ok && r.estado === 400 && p.tipo === 'gemini' && p.completo && !/API key/i.test(r.cuerpo)) {
+    r = await llamarGemini(p, imagen, prompt, false);
+  }
+  if (!r.ok) {
+    console.error(`❌ [leerPaginaGastos] ${p.nombre}`, r.estado, r.cuerpo.slice(0, 300));
+    throw new FalloProveedor(`${p.nombre}: error ${r.estado}`, pausaPorError(r.estado, r.cuerpo, r.retryAfter));
+  }
+  try {
+    return extraerJson(r.texto);
+  } catch {
+    console.error(`❌ [leerPaginaGastos] ${p.nombre} no devolvió JSON:`, r.texto.slice(0, 300));
+    throw new FalloProveedor(`${p.nombre}: respuesta incompleta`, 0);
+  }
+}
+
+/**
+ * Lee una página (imagen) y devuelve los datos sin guardar nada.
+ * Prueba los proveedores en orden (gratis primero) y salta los agotados.
+ */
 export async function leerPaginaGastos(
   imagen: { base64: string; mime: string },
   contexto: { local: string; ultimaFecha?: string | null; hoy: string; tipoEsperado?: TipoDocumento },
 ): Promise<PaginaLeida> {
-  const llave = process.env.GEMINI_API_KEY;
-  if (!llave) {
-    throw new ErrorLector('Falta configurar la llave de Gemini (GEMINI_API_KEY) en el servidor.');
+  const proveedores = cadena().filter(p => p.llave);
+  if (proveedores.length === 0) {
+    throw new ErrorLector('Falta configurar una llave de IA (GEMINI_API_KEY_GRATIS o GEMINI_API_KEY) en el servidor.');
   }
 
-  const respuesta = await fetch(`${URL_GEMINI}/${MODELO}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': llave },
-    body: JSON.stringify({
-      contents: [{
-        parts: [
-          { inlineData: { mimeType: imagen.mime, data: imagen.base64 }, mediaResolution: { level: RESOLUCION } },
-          { text: instrucciones(contexto) },
-        ],
-      }],
-      generationConfig: {
-        temperature: 0,
-        thinkingConfig: { thinkingLevel: PENSAR },
-        responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: ESQUEMA } },
-      },
-    }),
-  });
+  const prompt = instrucciones(contexto);
+  const inicio = Date.now();
+  let esperaMinima = Infinity;
 
-  if (!respuesta.ok) {
-    const cuerpo = await respuesta.text().catch(() => '');
-    console.error('❌ [leerPaginaGastos] Gemini', respuesta.status, cuerpo.slice(0, 500));
-    if (respuesta.status === 429) {
-      const segundos = Number(cuerpo.match(/"retryDelay":\s*"(\d+)/)?.[1] ?? 30);
-      throw new ErrorLector('Gemini pidió esperar un momento (límite del plan gratis).', segundos);
+  for (const p of proveedores) {
+    const ahora = Date.now();
+    const hasta = agotados.get(claveDe(p)) ?? 0;
+    if (hasta > ahora) {
+      esperaMinima = Math.min(esperaMinima, (hasta - ahora) / 1000);
+      continue;
     }
-    if (respuesta.status === 400 && /API key/i.test(cuerpo)) {
-      throw new ErrorLector('La llave de Gemini no es válida.');
+    // Deja margen para no pasar el tiempo máximo de la función (300 s)
+    if (ahora - inicio > 170_000) {
+      break;
     }
-    if (respuesta.status === 403) {
-      throw new ErrorLector('La llave de Gemini no tiene permiso para este modelo.');
+    try {
+      const pagina = await leerCon(p, imagen, prompt);
+      agotados.delete(claveDe(p));
+      return {
+        tipo: pagina.tipo === 'libreta' || pagina.tipo === 'factura' ? pagina.tipo : 'otro',
+        proveedor: pagina.proveedor?.trim() || null,
+        total_factura: typeof pagina.total_factura === 'number' ? pagina.total_factura : null,
+        dias: (pagina.dias ?? []).map(limpiarDia),
+        leidoCon: p.gratis ? p.modelo : `${p.modelo} (pago)`,
+      };
+    } catch (e) {
+      const pausa = e instanceof FalloProveedor ? e.pausa : 20;
+      if (pausa > 0) {
+        agotados.set(claveDe(p), Date.now() + pausa * 1000);
+        esperaMinima = Math.min(esperaMinima, pausa);
+      }
+      if (!(e instanceof FalloProveedor)) {
+        console.error(`❌ [leerPaginaGastos] ${p.nombre}`, e);
+      }
     }
-    if (respuesta.status === 404) {
-      throw new ErrorLector(`El modelo ${MODELO} no existe para esta llave. Cambia GEMINI_MODEL.`);
-    }
-    throw new ErrorLector('Gemini no pudo leer la página. Inténtalo de nuevo.', respuesta.status >= 500 ? 5 : undefined);
   }
 
-  const datos = await respuesta.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  const texto = datos.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('') ?? '';
-  let pagina: PaginaLeida;
-  try {
-    pagina = JSON.parse(texto) as PaginaLeida;
-  } catch {
-    console.error('❌ [leerPaginaGastos] respuesta no es JSON:', texto.slice(0, 300));
-    throw new ErrorLector('La lectura salió incompleta. Inténtalo de nuevo.', 2);
-  }
-
-  return {
-    tipo: pagina.tipo === 'libreta' || pagina.tipo === 'factura' ? pagina.tipo : 'otro',
-    proveedor: pagina.proveedor?.trim() || null,
-    total_factura: typeof pagina.total_factura === 'number' ? pagina.total_factura : null,
-    dias: (pagina.dias ?? []).map(limpiarDia),
-  };
+  const espera = Math.max(5, Math.min(Number.isFinite(esperaMinima) ? Math.ceil(esperaMinima) : 30, 120));
+  throw new ErrorLector('Todas las IA están ocupadas o sin cupo en este momento.', espera);
 }

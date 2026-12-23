@@ -38,6 +38,8 @@ export type PaginaLeida = {
   proveedor: string | null;
   total_factura: number | null;
   dias: DiaLeido[];
+  /** Modelo de IA que leyó la página */
+  leidoCon?: string;
 };
 
 export const CAMPOS_CIERRE: { clave: keyof CierreLeido; etiqueta: string }[] = [

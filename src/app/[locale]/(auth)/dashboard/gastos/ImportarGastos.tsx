@@ -22,6 +22,7 @@ type DiaEditable = {
   tipo: 'libreta' | 'factura';
   pagina: number;
   urlPagina: string;
+  leidoCon: string;
   incluir: boolean;
   fecha: string;
   fechaTexto: string;
@@ -160,6 +161,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
           tipo,
           pagina: pagina.numero,
           urlPagina: pagina.url,
+          leidoCon: leida.leidoCon ?? '',
           incluir: true,
           fecha: fechaValida(d.fecha) ? d.fecha : '',
           fechaTexto: d.fecha_texto,
@@ -495,6 +497,7 @@ function TarjetaDia({
           {' '}
           {dia.pagina}
         </a>
+        {dia.leidoCon && <span className="w-full text-right text-[11px] text-muted-foreground">{`Leído con ${dia.leidoCon}`}</span>}
       </div>
 
       {revisiones.length > 0 && (
