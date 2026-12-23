@@ -62,7 +62,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
   const [progreso, setProgreso] = useState<{ hecho: number; total: number; estado: string }>({ hecho: 0, total: 0, estado: '' });
   const [avisos, setAvisos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [resultado, setResultado] = useState<{ gastos: number; dias: number } | null>(null);
+  const [resultado, setResultado] = useState<{ gastos: number; dias: number; reemplazados: number } | null>(null);
   const [vivo, setVivo] = useState<Vivo>({ inicio: 0, modelo: null, pensando: null, gastos: [], gastosAntes: 0 });
   const [paginaActual, setPaginaActual] = useState<number | null>(null);
   const detener = useRef(false);
@@ -284,6 +284,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
     setError(null);
     let gastos = 0;
     let n = 0;
+    let reemplazados = 0;
     for (const tipo of ['libreta', 'factura'] as const) {
       const delTipo: DiaParaGuardar[] = incluidos.filter(d => d.tipo === tipo).map(d => ({
         dia: d.fecha,
@@ -305,9 +306,10 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         }
         gastos += r.gastos ?? 0;
         n += r.dias ?? 0;
+        reemplazados += r.reemplazados ?? 0;
       }
     }
-    setResultado({ gastos, dias: n });
+    setResultado({ gastos, dias: n, reemplazados });
     setPaso('listo');
     router.refresh();
   };
@@ -417,6 +419,11 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
               {resultado.dias === 1 ? 'día' : 'días'}
               .
             </p>
+            {resultado.reemplazados > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Esta factura ya estaba importada: se reemplazó la anterior, no quedó repetida.
+              </p>
+            )}
             <div className="flex gap-2">
               <Button variant="outline" onClick={reiniciar}>Importar otro</Button>
               <Button onClick={() => {

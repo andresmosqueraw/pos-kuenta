@@ -12,7 +12,7 @@ export type DiaParaGuardar = {
   cierre: (CierreLeido & { personal: TurnoLeido[] }) | null;
 };
 
-export type ResultadoGuardar = { error?: string; gastos?: number; dias?: number };
+export type ResultadoGuardar = { error?: string; gastos?: number; dias?: number; reemplazados?: number };
 
 function revalidar() {
   revalidatePath('/[locale]/dashboard/gastos', 'page');
@@ -49,8 +49,8 @@ export async function guardarImportacionAction(
     return { error: 'No se pudo guardar. Inténtalo de nuevo.' };
   }
   revalidar();
-  const r = data as { gastos: number; dias: number };
-  return { gastos: r.gastos, dias: r.dias };
+  const r = data as { gastos: number; dias: number; reemplazados?: number };
+  return { gastos: r.gastos, dias: r.dias, reemplazados: r.reemplazados ?? 0 };
 }
 
 export async function agregarGastoAction(
