@@ -1,6 +1,8 @@
 import type { DiaLeido, PaginaLeida, TipoDocumento } from '@/utils/LecturaGastos';
 
 const MODELO = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+// Cuánto "piensa" el modelo: low es varias veces más rápido y basta para transcribir
+const PENSAR = process.env.GEMINI_THINKING || 'low';
 const URL_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const numeroONull = { type: ['number', 'null'] };
@@ -13,7 +15,7 @@ const ESQUEMA = {
       enum: ['libreta', 'factura', 'otro'],
       description: 'libreta: hoja del cuaderno diario de gastos y cierre. factura: cuenta de cobro, remisión o factura de un proveedor. otro: nada de lo anterior.',
     },
-    proveedor: { type: ['string', 'null'], description: 'Solo factura: quién vende (o el cliente anotado si no hay otro nombre).' },
+    proveedor: { type: ['string', 'null'], description: 'Solo factura: el nombre del vendedor o almacén impreso o escrito como emisor. El "Cliente" de la factura es el propio local: nunca es el proveedor. null si no aparece el vendedor.' },
     total_factura: { ...numeroONull, description: 'Solo factura: el total escrito.' },
     dias: {
       type: 'array',
@@ -77,7 +79,7 @@ function instrucciones(contexto: { local: string; ultimaFecha?: string | null; h
 
 Hay dos clases de documento:
 1. Libreta diaria (cuaderno contable): cada día tiene un encabezado con día de la semana y fecha; debajo una lista de gastos (concepto y valor con $); al final del día los totales: "Gastos", "Efectivo", "Nequi", "QR", "Daviplata", "TOTAL" o "V. TOTAL", "Desayunos", "Postres"; y luego el personal del turno (Caja, Cocina, Meseros, Domicilios, Descanso). Una hoja puede tener 1, 2 o 3 días, en columnas o seguidos.
-2. Factura o cuenta de cobro de un proveedor: cliente, fecha, renglones con cantidad, artículo y valor total, y un total.
+2. Factura o cuenta de cobro de un proveedor: cliente, fecha, renglones con cantidad, artículo y valor total, y un total. El "Cliente" anotado es el propio local (comprador), no el proveedor.
 
 Reglas:
 - Los totales del final del día NO son gastos: van en "cierre", nunca en "gastos".
@@ -135,6 +137,7 @@ export async function leerPaginaGastos(
       }],
       generationConfig: {
         temperature: 0,
+        thinkingConfig: { thinkingLevel: PENSAR },
         responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: ESQUEMA } },
       },
     }),

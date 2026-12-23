@@ -109,8 +109,8 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         return ((await r.json()) as { pagina: PaginaLeida }).pagina;
       }
       const cuerpo = (await r?.json().catch(() => null)) as { error?: string; reintentarEn?: number | null } | null;
-      if (r && !cuerpo?.reintentarEn && r.status !== 500) {
-        // Error que no se arregla esperando (llave, permiso, modelo)
+      // Errores que no se arreglan esperando (llave, permiso, modelo); los del servidor (5xx) se reintentan
+      if (r && r.status < 500 && !cuerpo?.reintentarEn) {
         throw new Error(cuerpo?.error ?? 'No se pudo leer la página.');
       }
       const espera = Math.min(90, cuerpo?.reintentarEn ?? 5);

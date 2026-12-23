@@ -5,7 +5,7 @@ import { ErrorLector, leerPaginaGastos } from '@/services/lector-gastos.service'
 import { diaTrabajo } from '@/utils/DiaTrabajo';
 
 // Leer una hoja escrita a mano puede tardar varios segundos
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const MAX_BASE64 = 6_000_000;
 const MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
