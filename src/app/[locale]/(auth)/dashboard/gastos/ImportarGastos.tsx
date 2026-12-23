@@ -232,7 +232,10 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         gastos: d.gastos
           .filter(g => g.concepto.trim() && g.monto !== null)
           .map(g => ({ concepto: g.concepto.trim(), monto: g.monto!, cantidad: g.cantidad, proveedor: tipo === 'factura' ? d.proveedor.trim() || null : null })),
-        cierre: d.cierre ? { ...d.cierre, personal: d.personal } : null,
+        // Un día sin totales ni personal (descanso) no guarda cierre
+        cierre: (d.cierre && Object.values(d.cierre).some(v => v !== null)) || d.personal.length
+          ? { ...(d.cierre ?? Object.fromEntries(CAMPOS_CIERRE.map(c => [c.clave, null])) as CierreLeido), personal: d.personal }
+          : null,
       }));
       for (let i = 0; i < delTipo.length; i += POR_LOTE) {
         const lote = delTipo.slice(i, i + POR_LOTE);
