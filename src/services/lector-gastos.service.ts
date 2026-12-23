@@ -3,6 +3,8 @@ import type { DiaLeido, PaginaLeida, TipoDocumento } from '@/utils/LecturaGastos
 const MODELO = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // Cuánto "piensa" el modelo: low es varias veces más rápido y basta para transcribir
 const PENSAR = process.env.GEMINI_THINKING || 'low';
+// Detalle con que mira la imagen: ultra_high ayuda con dígitos pequeños escritos a mano
+const RESOLUCION = process.env.GEMINI_RESOLUCION || 'media_resolution_ultra_high';
 const URL_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const numeroONull = { type: ['number', 'null'] };
@@ -131,7 +133,7 @@ export async function leerPaginaGastos(
     body: JSON.stringify({
       contents: [{
         parts: [
-          { inline_data: { mime_type: imagen.mime, data: imagen.base64 } },
+          { inlineData: { mimeType: imagen.mime, data: imagen.base64 }, mediaResolution: { level: RESOLUCION } },
           { text: instrucciones(contexto) },
         ],
       }],
