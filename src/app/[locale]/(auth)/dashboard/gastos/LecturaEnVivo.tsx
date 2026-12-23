@@ -107,7 +107,7 @@ export function LecturaEnVivo({ hecho, total, numero, estado, vivo, onDetener }:
           </p>
           <ul className="flex flex-col gap-0.5 text-xs">
             {ultimos.map((g, i) => (
-              <li key={`${vivo.gastos.length - i}-${g.concepto}`} className={`flex animate-in justify-between gap-3 fade-in slide-in-from-top-1 ${i === 0 ? '' : 'text-muted-foreground'}`}>
+              <li key={`${vivo.gastos.length - i}-${g.concepto}`} className={`flex justify-between gap-3 ${i === 0 ? '' : 'text-muted-foreground'}`}>
                 <span className="truncate">{g.concepto}</span>
                 <span className="tabular-nums">{g.monto === null ? '—' : formatearPesos(g.monto)}</span>
               </li>
