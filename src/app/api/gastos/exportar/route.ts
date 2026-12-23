@@ -2,11 +2,12 @@ import type { NextRequest } from 'next/server';
 import ExcelJS from 'exceljs';
 import { NextResponse } from 'next/server';
 import { getRestaurantesPermitidos } from '@/services/acceso.service';
-import { getGastosDelMes } from '@/services/gastos.service';
+import { getGastosEntre } from '@/services/gastos.service';
+import { diaTrabajo } from '@/utils/DiaTrabajo';
+import { resolverPeriodo } from '@/utils/PeriodoGastos';
 
 const FORMATO_PESOS = '"$"#,##0';
 const FORMATO_FECHA = 'dd/mm/yyyy';
-const MES = /^\d{4}-\d{2}$/;
 const ORIGEN = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano' } as const;
 
 /** Fecha sin hora (YYYY-MM-DD) como fecha de Excel, sin correrse por la zona horaria. */
@@ -21,19 +22,23 @@ function encabezado(hoja: ExcelJS.Worksheet) {
 
 const numero = (v: number | string | null | undefined) => (v === null || v === undefined ? null : Number(v));
 
-/** Gastos de un mes de un local en Excel: detalle, resumen por día y por concepto. */
+/** Gastos de un periodo (año, semestre, trimestre, mes o día) de un local en Excel: detalle, resumen por día y por concepto. */
 export async function GET(request: NextRequest) {
   const restauranteId = Number(request.nextUrl.searchParams.get('restauranteId'));
-  const mes = request.nextUrl.searchParams.get('mes') ?? '';
-  if (!Number.isInteger(restauranteId) || restauranteId <= 0 || !MES.test(mes)) {
-    return NextResponse.json({ error: 'Faltan el local o el mes' }, { status: 400 });
+  if (!Number.isInteger(restauranteId) || restauranteId <= 0) {
+    return NextResponse.json({ error: 'Falta el local' }, { status: 400 });
   }
+  const q = request.nextUrl.searchParams;
+  const rango = resolverPeriodo(
+    { periodo: q.get('periodo') ?? undefined, fecha: q.get('fecha') ?? undefined, mes: q.get('mes') ?? undefined },
+    diaTrabajo(new Date()),
+  );
   const local = (await getRestaurantesPermitidos()).find(r => r.id === restauranteId);
   if (!local) {
     return NextResponse.json({ error: 'Sin acceso a este local' }, { status: 403 });
   }
 
-  const { gastos, cierres } = await getGastosDelMes(restauranteId, mes);
+  const { gastos, cierres } = await getGastosEntre(restauranteId, rango.desde, rango.hasta);
   const ordenados = [...gastos].sort((a, b) => a.dia.localeCompare(b.dia) || a.id - b.id);
 
   const libro = new ExcelJS.Workbook();
@@ -123,7 +128,7 @@ export async function GET(request: NextRequest) {
   }
   encabezado(porConcepto);
 
-  const nombreArchivo = `gastos-${local.nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\W+/g, '-').toLowerCase()}-${mes}.xlsx`;
+  const nombreArchivo = `gastos-${local.nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\W+/g, '-').toLowerCase()}-${rango.periodo === 'anio' ? rango.desde.slice(0, 4) : rango.periodo === 'mes' ? rango.desde.slice(0, 7) : rango.periodo === 'dia' ? rango.desde : `${rango.periodo}-${rango.desde.slice(0, 7)}`}.xlsx`;
   const buffer = await libro.xlsx.writeBuffer();
   return new NextResponse(new Uint8Array(buffer as ArrayBuffer), {
     headers: {
