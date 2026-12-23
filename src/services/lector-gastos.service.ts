@@ -28,11 +28,12 @@ function cadena(): Proveedor[] {
     ({ nombre: `Gemini gratis (${modelo})`, tipo: 'gemini', llave: gratis, modelo, completo, gratis: true });
   return [
     // Google AI Studio, plan gratis: cada modelo tiene su propio cupo diario.
-    // 3.5 Flash Lite va primero: es el más rápido, lee bien y permite 500 lecturas al día
-    gemini(process.env.GEMINI_MODEL_GRATIS || 'gemini-3.5-flash-lite'),
+    // Primero los Flash completos: leen bien la letra a mano. Los Lite son más rápidos y leen
+    // bien facturas, pero en la libreta confunden totales con gastos; quedan de respaldo (500 al día)
+    gemini(process.env.GEMINI_MODEL_GRATIS || 'gemini-3.8-flash'),
     gemini('gemini-3.6-flash'),
     gemini('gemini-3-flash-preview'),
-    gemini('gemini-3.8-flash'),
+    gemini('gemini-3.5-flash-lite'),
     gemini('gemini-3.1-flash-lite'),
     gemini('gemma-4-31b-it', false),
     // OpenRouter: modelos gratis con visión (50 lecturas al día en total)
@@ -192,7 +193,20 @@ export class ErrorLector extends Error {
   }
 }
 
+// Renglones que en realidad son los totales del cierre (la IA a veces los pone como gasto)
+const ES_TOTAL = /^(?:total(?:es)?|gastos?|v\.? ?total|efectivo|nequi|qr|daviplata)$/i;
+
 function limpiarDia(d: DiaLeido): DiaLeido {
+  const totales = (d.gastos ?? []).filter(g => ES_TOTAL.test(String(g.concepto ?? '').trim()));
+  if (totales.length > 0) {
+    const anotado = totales.find(g => /^gastos?$/i.test(String(g.concepto).trim()))?.monto;
+    if (typeof anotado === 'number' && d.cierre && d.cierre.gastos_anotados == null) {
+      d.cierre.gastos_anotados = anotado;
+    } else if (typeof anotado === 'number' && !d.cierre) {
+      d.cierre = { gastos_anotados: anotado, efectivo: null, nequi: null, qr: null, daviplata: null, venta_total: null, desayunos: null, postres: null };
+    }
+    d.gastos = d.gastos.filter(g => !totales.includes(g));
+  }
   return {
     fecha: d.fecha ?? null,
     fecha_texto: String(d.fecha_texto ?? ''),
