@@ -200,13 +200,15 @@ export default async function VentasPage({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" size="icon" aria-label="Día anterior">
-              <Link href={enlace(sumarDias(dia, -1))}><ChevronLeft className="size-4" /></Link>
+              {/* Se precarga completo: al tocar la flecha el día ya está listo */}
+              <Link href={enlace(sumarDias(dia, -1))} prefetch><ChevronLeft className="size-4" /></Link>
             </Button>
             <SelectorDia key={dia} restauranteId={seleccionado.id} dia={dia} max={hoy} />
             {dia < hoy
               ? (
                   <Button asChild variant="outline" size="icon" aria-label="Día siguiente">
-                    <Link href={enlace(sumarDias(dia, 1))}><ChevronRight className="size-4" /></Link>
+                    {/* Hoy no se precarga: las ventas cambian a cada rato y se vería algo viejo */}
+                    <Link href={enlace(sumarDias(dia, 1))} prefetch={sumarDias(dia, 1) === hoy ? null : true}><ChevronRight className="size-4" /></Link>
                   </Button>
                 )
               : (

@@ -85,11 +85,12 @@ export default async function GastosPage({
           <div className="flex flex-wrap items-center gap-2">
             <SelectorPeriodo restauranteId={seleccionado.id} periodo={rango.periodo} fecha={rango.fecha} hoy={hoy} />
             <Button asChild variant="outline" size="icon" aria-label="Periodo anterior">
-              <Link href={query(rango.anterior)}><ChevronLeft className="size-4" /></Link>
+              {/* Se precargan completos: al tocar la flecha el periodo ya está listo */}
+              <Link href={query(rango.anterior)} prefetch><ChevronLeft className="size-4" /></Link>
             </Button>
             <span className="inline-block min-w-28 text-center text-sm font-medium whitespace-nowrap first-letter:uppercase">{rango.titulo}</span>
             <Button asChild variant="outline" size="icon" aria-label="Periodo siguiente" disabled={!rango.siguiente}>
-              {rango.siguiente ? <Link href={query(rango.siguiente)}><ChevronRight className="size-4" /></Link> : <span><ChevronRight className="size-4" /></span>}
+              {rango.siguiente ? <Link href={query(rango.siguiente)} prefetch><ChevronRight className="size-4" /></Link> : <span><ChevronRight className="size-4" /></span>}
             </Button>
             <AgregarGasto restauranteId={seleccionado.id} diaInicial={hoy} />
             <Button asChild variant="outline" className="gap-2">
