@@ -1,6 +1,7 @@
 'use client';
 
 import type { DiaParaGuardar } from './actions';
+import type { Vivo } from './LecturaEnVivo';
 import type { CierreLeido, PaginaLeida, Revision, TurnoLeido } from '@/utils/LecturaGastos';
 import type { PaginaImagen } from '@/utils/PaginasDocumento';
 import { AlertTriangle, CheckCircle2, FileUp, ImageIcon, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
@@ -14,6 +15,7 @@ import { CAMPOS_CIERRE, fechaValida, revisarDia, sumaGastos } from '@/utils/Lect
 import { formatearPesos } from '@/utils/Moneda';
 import { contarPaginas, esPdf, paginasDe } from '@/utils/PaginasDocumento';
 import { guardarImportacionAction } from './actions';
+import { LecturaEnVivo } from './LecturaEnVivo';
 
 type Renglon = { id: number; concepto: string; monto: number | null; cantidad: number | null; dudoso: boolean };
 
@@ -61,6 +63,8 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
   const [avisos, setAvisos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{ gastos: number; dias: number } | null>(null);
+  const [vivo, setVivo] = useState<Vivo>({ inicio: 0, modelo: null, pensando: null, gastos: [], gastosAntes: 0 });
+  const [paginaActual, setPaginaActual] = useState<number | null>(null);
   const detener = useRef(false);
   const hoy = diaTrabajo(new Date());
 
@@ -99,27 +103,74 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
     }
   };
 
+  /** Pide la lectura de una página y va mostrando el avance que manda el servidor. */
+  const pedirLectura = async (pagina: PaginaImagen, ultimaFecha: string | null) => {
+    const r = await fetch('/api/gastos/leer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ restauranteId, imagen: pagina.base64, mime: pagina.mime, ultimaFecha, enVivo: true }),
+    }).catch(() => null);
+    if (!r?.ok || !r.body) {
+      const cuerpo = (await r?.json().catch(() => null)) as { error?: string; reintentarEn?: number | null } | null;
+      return { pagina: null, estado: r?.status ?? 0, error: cuerpo?.error, reintentarEn: cuerpo?.reintentarEn };
+    }
+    const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let pendiente = '';
+    for (;;) {
+      const { done, value } = await lector.read().catch(() => ({ done: true, value: undefined }));
+      pendiente += value ?? '';
+      const lineas = pendiente.split('\n');
+      pendiente = done ? '' : lineas.pop()!;
+      for (const linea of lineas) {
+        if (!linea.trim()) {
+          continue;
+        }
+        const e = JSON.parse(linea) as
+          | { tipo: 'modelo'; modelo: string }
+          | { tipo: 'pensando'; texto: string }
+          | { tipo: 'gasto'; concepto: string; monto: number | null }
+          | { tipo: 'fin'; pagina: PaginaLeida }
+          | { tipo: 'error'; error: string; reintentarEn: number | null };
+        if (e.tipo === 'fin') {
+          return { pagina: e.pagina };
+        }
+        if (e.tipo === 'error') {
+          return { pagina: null, estado: e.reintentarEn ? 503 : 400, error: e.error, reintentarEn: e.reintentarEn };
+        }
+        if (e.tipo === 'modelo') {
+          // Si un modelo falla y entra otro, se empieza a contar de nuevo lo encontrado
+          setVivo(v => ({ ...v, modelo: e.modelo, pensando: null, gastos: [] }));
+        } else if (e.tipo === 'pensando') {
+          setVivo(v => ({ ...v, pensando: e.texto }));
+        } else {
+          setVivo(v => ({ ...v, gastos: [...v.gastos, { concepto: e.concepto, monto: e.monto }] }));
+        }
+      }
+      if (done) {
+        // Se cortó la conexión antes de terminar (por ejemplo, tiempo máximo del servidor)
+        return { pagina: null, estado: 504, error: 'La lectura se cortó.', reintentarEn: 3 };
+      }
+    }
+  };
+
   const leerPagina = async (pagina: PaginaImagen, ultimaFecha: string | null): Promise<PaginaLeida | null> => {
     for (let intento = 0; intento < REINTENTOS; intento++) {
-      const r = await fetch('/api/gastos/leer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ restauranteId, imagen: pagina.base64, mime: pagina.mime, ultimaFecha }),
-      }).catch(() => null);
-      if (r?.ok) {
-        return ((await r.json()) as { pagina: PaginaLeida }).pagina;
+      setVivo(v => ({ ...v, inicio: Date.now(), modelo: null, pensando: null, gastos: [] }));
+      setProgreso(p => ({ ...p, estado: `Leyendo página ${pagina.numero}…` }));
+      const r = await pedirLectura(pagina, ultimaFecha);
+      if (r.pagina) {
+        return r.pagina;
       }
-      const cuerpo = (await r?.json().catch(() => null)) as { error?: string; reintentarEn?: number | null } | null;
       // Errores que no se arreglan esperando (llave, permiso, modelo); los del servidor (5xx) se reintentan
-      if (r && r.status < 500 && !cuerpo?.reintentarEn) {
-        throw new Error(cuerpo?.error ?? 'No se pudo leer la página.');
+      if (r.estado && r.estado < 500 && !r.reintentarEn) {
+        throw new Error(r.error ?? 'No se pudo leer la página.');
       }
-      const espera = Math.min(90, cuerpo?.reintentarEn ?? 5);
+      const espera = Math.min(90, r.reintentarEn ?? 5);
       for (let s = espera; s > 0; s--) {
         if (detener.current) {
           return null;
         }
-        setProgreso(p => ({ ...p, estado: `Página ${pagina.numero}: ${cuerpo?.error ?? 'sin conexión'} Reintentando en ${s} s…` }));
+        setProgreso(p => ({ ...p, estado: `${r.error ?? 'Sin conexión.'} Reintentando en ${s} s…` }));
         await dormir(1000);
       }
     }
@@ -135,19 +186,24 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
     setPaso('leyendo');
     setError(null);
     const total = hasta - desde + 1;
-    setProgreso({ hecho: 0, total, estado: 'Preparando…' });
+    setProgreso({ hecho: 0, total, estado: '' });
+    setVivo({ inicio: Date.now(), modelo: null, pensando: null, gastos: [], gastosAntes: 0 });
+    setPaginaActual(desde);
     let ultimaFecha: string | null = null;
     let hecho = 0;
+    let gastosLeidos = 0;
     try {
       for await (const pagina of paginasDe(archivo, desde, hasta)) {
         if (detener.current) {
           URL.revokeObjectURL(pagina.url);
           break;
         }
-        setProgreso(p => ({ ...p, estado: `Leyendo página ${pagina.numero}…` }));
+        setPaginaActual(pagina.numero);
         const leida = await leerPagina(pagina, ultimaFecha);
         hecho++;
-        setProgreso(p => ({ ...p, hecho }));
+        gastosLeidos += leida?.dias.reduce((n, d) => n + d.gastos.length, 0) ?? 0;
+        setProgreso(p => ({ ...p, hecho, estado: '' }));
+        setVivo({ inicio: Date.now(), modelo: null, pensando: null, gastos: [], gastosAntes: gastosLeidos });
         if (!leida) {
           continue;
         }
@@ -336,25 +392,14 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         )}
 
         {paso === 'leyendo' && (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="flex items-center gap-2">
-                <Loader2 className="size-4 animate-spin" />
-                {progreso.estado}
-              </span>
-              <span className="text-muted-foreground tabular-nums">
-                {progreso.hecho}
-                {' / '}
-                {progreso.total}
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full bg-primary transition-[width]" style={{ width: `${(progreso.hecho / Math.max(1, progreso.total)) * 100}%` }} />
-            </div>
-            <Button variant="outline" size="sm" className="self-start" onClick={() => (detener.current = true)}>
-              Detener y revisar lo leído
-            </Button>
-          </div>
+          <LecturaEnVivo
+            hecho={progreso.hecho}
+            total={progreso.total}
+            numero={paginaActual}
+            estado={progreso.estado}
+            vivo={vivo}
+            onDetener={() => (detener.current = true)}
+          />
         )}
 
         {paso === 'listo' && resultado && (

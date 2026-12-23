@@ -214,3 +214,13 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Brillo que recorre la barra de carga del importador de gastos */
+@keyframes brillo-carga {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

@@ -27,11 +27,12 @@ function cadena(): Proveedor[] {
   const gemini = (modelo: string, completo = true): Proveedor =>
     ({ nombre: `Gemini gratis (${modelo})`, tipo: 'gemini', llave: gratis, modelo, completo, gratis: true });
   return [
-    // Google AI Studio, plan gratis: cada modelo tiene su propio cupo diario
-    gemini(process.env.GEMINI_MODEL || 'gemini-3.8-flash'),
+    // Google AI Studio, plan gratis: cada modelo tiene su propio cupo diario.
+    // 3.5 Flash Lite va primero: es el más rápido, lee bien y permite 500 lecturas al día
+    gemini(process.env.GEMINI_MODEL_GRATIS || 'gemini-3.5-flash-lite'),
     gemini('gemini-3.6-flash'),
     gemini('gemini-3-flash-preview'),
-    gemini('gemini-3.5-flash-lite'),
+    gemini('gemini-3.8-flash'),
     gemini('gemini-3.1-flash-lite'),
     gemini('gemma-4-31b-it', false),
     // OpenRouter: modelos gratis con visión (50 lecturas al día en total)
@@ -156,6 +157,35 @@ Reglas:
 ${contexto.tipoEsperado && contexto.tipoEsperado !== 'otro' ? `- Se espera una ${contexto.tipoEsperado}.` : ''}`;
 }
 
+/** Lo que va pasando mientras se lee, para mostrarlo en pantalla. */
+export type AvanceLectura
+  = | { tipo: 'modelo'; modelo: string }
+    | { tipo: 'pensando'; texto: string }
+    | { tipo: 'gasto'; concepto: string; monto: number | null };
+
+type AlAvanzar = (avance: AvanceLectura) => void;
+
+/** Avisa cada gasto completo que aparece en el JSON a medida que llega. */
+function vigilarGastos(alAvanzar?: AlAvanzar) {
+  let texto = '';
+  let vistos = 0;
+  return (trozo: string) => {
+    if (!alAvanzar) {
+      return;
+    }
+    texto += trozo;
+    const objetos = texto.match(/\{[^{}]*"concepto"[^{}]*\}/g) ?? [];
+    for (; vistos < objetos.length; vistos++) {
+      try {
+        const g = JSON.parse(objetos[vistos]!) as { concepto?: unknown; monto?: unknown };
+        if (typeof g.concepto === 'string' && g.concepto.trim()) {
+          alAvanzar({ tipo: 'gasto', concepto: g.concepto.trim(), monto: typeof g.monto === 'number' ? g.monto : null });
+        }
+      } catch {}
+    }
+  };
+}
+
 export class ErrorLector extends Error {
   constructor(message: string, readonly reintentarEn?: number) {
     super(message);
@@ -233,8 +263,8 @@ function pausaPorError(estado: number, cuerpo: string, retryAfter: string | null
   return 20; // error del servidor del proveedor
 }
 
-async function llamarGemini(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string, completo: boolean) {
-  const respuesta = await fetch(`${URL_GEMINI}/${p.modelo}:generateContent`, {
+async function llamarGemini(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string, completo: boolean, alAvanzar?: AlAvanzar) {
+  const respuesta = await fetch(`${URL_GEMINI}/${p.modelo}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': p.llave! },
     signal: AbortSignal.timeout(110_000),
@@ -248,16 +278,45 @@ async function llamarGemini(p: Proveedor, imagen: { base64: string; mime: string
         ],
       }],
       generationConfig: completo
-        ? { temperature: 0, thinkingConfig: { thinkingLevel: PENSAR }, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: ESQUEMA } } }
+        ? { temperature: 0, thinkingConfig: { thinkingLevel: PENSAR, includeThoughts: true }, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: ESQUEMA } } }
         : { temperature: 0 },
     }),
   });
-  const cuerpo = await respuesta.text();
-  if (!respuesta.ok) {
-    return { ok: false as const, estado: respuesta.status, cuerpo, retryAfter: respuesta.headers.get('retry-after') };
+  if (!respuesta.ok || !respuesta.body) {
+    return { ok: false as const, estado: respuesta.status, cuerpo: await respuesta.text(), retryAfter: respuesta.headers.get('retry-after') };
   }
-  const datos = JSON.parse(cuerpo) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-  const texto = datos.candidates?.[0]?.content?.parts?.filter(x => !x.thought).map(x => x.text ?? '').join('') ?? '';
+  // Respuesta por partes (SSE): se va mostrando lo que piensa y cada gasto que encuentra
+  const vigilar = vigilarGastos(alAvanzar);
+  const lector = respuesta.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pendiente = '';
+  let texto = '';
+  for (;;) {
+    const { done, value } = await lector.read();
+    pendiente += value ?? '';
+    const lineas = done ? pendiente.split('\n') : pendiente.split('\n').slice(0, -1);
+    pendiente = done ? '' : pendiente.slice(pendiente.lastIndexOf('\n') + 1);
+    for (const linea of lineas) {
+      if (!linea.startsWith('data:')) {
+        continue;
+      }
+      try {
+        const datos = JSON.parse(linea.slice(5)) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+        for (const parte of datos.candidates?.[0]?.content?.parts ?? []) {
+          if (parte.thought) {
+            if (parte.text?.trim()) {
+              alAvanzar?.({ tipo: 'pensando', texto: parte.text.trim() });
+            }
+          } else if (parte.text) {
+            texto += parte.text;
+            vigilar(parte.text);
+          }
+        }
+      } catch {}
+    }
+    if (done) {
+      break;
+    }
+  }
   return { ok: true as const, texto };
 }
 
@@ -290,13 +349,13 @@ async function llamarOpenAI(p: Proveedor, imagen: { base64: string; mime: string
 }
 
 /** Intenta leer con un proveedor; lanza FalloProveedor si hay que pasar al siguiente. */
-async function leerCon(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string): Promise<PaginaLeida> {
+async function leerCon(p: Proveedor, imagen: { base64: string; mime: string }, prompt: string, alAvanzar?: AlAvanzar): Promise<PaginaLeida> {
   let r = p.tipo === 'gemini'
-    ? await llamarGemini(p, imagen, prompt, Boolean(p.completo))
+    ? await llamarGemini(p, imagen, prompt, Boolean(p.completo), alAvanzar)
     : await llamarOpenAI(p, imagen, prompt);
   // Algunos modelos no aceptan esquema u opciones avanzadas: se repite en modo sencillo
   if (!r.ok && r.estado === 400 && p.tipo === 'gemini' && p.completo && !/API key/i.test(r.cuerpo)) {
-    r = await llamarGemini(p, imagen, prompt, false);
+    r = await llamarGemini(p, imagen, prompt, false, alAvanzar);
   }
   if (!r.ok) {
     console.error(`❌ [leerPaginaGastos] ${p.nombre}`, r.estado, r.cuerpo.slice(0, 300));
@@ -319,6 +378,8 @@ export async function leerPaginaGastos(
   contexto: { local: string; ultimaFecha?: string | null; hoy: string; tipoEsperado?: TipoDocumento },
   /** Solo para probar: usa únicamente la IA gratis cuyo modelo contenga este texto */
   forzar?: string,
+  /** Recibe el avance (modelo, lo que piensa, gastos encontrados) mientras lee */
+  alAvanzar?: AlAvanzar,
 ): Promise<PaginaLeida> {
   const proveedores = cadena().filter(p => p.llave && (!forzar || (p.gratis && p.modelo.includes(forzar))));
   if (forzar) {
@@ -346,7 +407,8 @@ export async function leerPaginaGastos(
       break;
     }
     try {
-      const pagina = await leerCon(p, imagen, prompt);
+      alAvanzar?.({ tipo: 'modelo', modelo: p.gratis ? p.modelo : `${p.modelo} (pago)` });
+      const pagina = await leerCon(p, imagen, prompt, alAvanzar);
       agotados.delete(claveDe(p));
       return {
         tipo: pagina.tipo === 'libreta' || pagina.tipo === 'factura' ? pagina.tipo : 'otro',
