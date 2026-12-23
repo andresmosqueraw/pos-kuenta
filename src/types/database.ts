@@ -30,6 +30,8 @@ export type Restaurante = {
   direccion: string | null;
   telefono: string | null;
   logo_url?: string | null;
+  /** Logo horizontal con el nombre completo (encabezado) */
+  logo_nombre_url?: string | null;
   creado_en: string;
 };
 

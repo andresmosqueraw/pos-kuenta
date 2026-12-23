@@ -1,7 +1,7 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { LogoLocal } from '@/components/logo-local';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,6 +17,7 @@ const MOSTRAR_RELOJ = false;
 
 export function DashboardHeader({ titulo = 'Mesas y Domicilios', accion }: { titulo?: string; accion?: React.ReactNode }) {
   const { selectedRestaurant } = useRestaurant();
+  const logoNombre = selectedRestaurant?.logo_nombre_url;
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   useEffect(() => {
     if (!MOSTRAR_RELOJ) {
@@ -53,13 +54,23 @@ export function DashboardHeader({ titulo = 'Mesas y Domicilios', accion }: { tit
             className="mr-2 data-[orientation=vertical]:h-4"
           />
           <div className="flex min-w-0 items-center gap-3">
-            {selectedRestaurant && <LogoLocal local={selectedRestaurant} className="size-9" />}
+            {logoNombre && (
+              <Image
+                src={logoNombre}
+                alt={selectedRestaurant!.nombre}
+                width={390}
+                height={100}
+                priority
+                className="h-9 w-auto shrink-0 rounded-md"
+              />
+            )}
             <Breadcrumb className="min-w-0">
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbPage className="block truncate text-base font-bold sm:text-lg">
                     {titulo}
-                    {selectedRestaurant && (
+                    {/* Con logo, el nombre ya se lee en él */}
+                    {selectedRestaurant && !logoNombre && (
                       <span className="ml-2">
                         -
                         {' '}
