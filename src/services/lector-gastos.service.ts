@@ -65,6 +65,8 @@ function cadena(): Proveedor[] {
 }
 
 // Proveedores agotados en esta instancia del servidor: clave → hasta cuándo (ms)
+const RESPALDO_OPENROUTER = ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free'];
+
 const agotados = new Map<string, number>();
 const claveDe = (p: Proveedor) => `${p.nombre}|${p.modelo}`;
 
@@ -266,6 +268,8 @@ async function llamarOpenAI(p: Proveedor, imagen: { base64: string; mime: string
     signal: AbortSignal.timeout(110_000),
     body: JSON.stringify({
       model: p.modelo,
+      // OpenRouter: si el modelo principal falla, prueba estos (también gratis y con visión)
+      ...(p.url?.includes('openrouter') ? { models: [p.modelo, ...RESPALDO_OPENROUTER.filter(m => m !== p.modelo)] } : {}),
       temperature: 0,
       messages: [{
         role: 'user',
@@ -358,7 +362,7 @@ export async function leerPaginaGastos(
         esperaMinima = Math.min(esperaMinima, pausa);
       }
       if (!(e instanceof FalloProveedor)) {
-        console.error(`❌ [leerPaginaGastos] ${p.nombre}`, e);
+        console.error(`❌ [leerPaginaGastos] ${p.nombre}:`, e instanceof Error ? `${e.name} ${e.message}` : e);
       }
     }
   }
