@@ -3,49 +3,121 @@
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { agregarGastoAction, eliminarGastoAction } from './actions';
 
 export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: number; diaInicial: string }) {
+  const [abierto, setAbierto] = useState(false);
   const [dia, setDia] = useState(diaInicial);
   const [concepto, setConcepto] = useState('');
   const [monto, setMonto] = useState('');
+  const [proveedor, setProveedor] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [guardados, setGuardados] = useState(0);
   const [pendiente, startTransition] = useTransition();
 
-  const guardar = (e: React.FormEvent) => {
-    e.preventDefault();
+  const limpiar = () => {
+    setConcepto('');
+    setMonto('');
+    setProveedor('');
+    setError(null);
+  };
+
+  const guardar = (otro: boolean) => {
     const valor = Number(monto.replace(/\D/g, ''));
     startTransition(async () => {
-      const r = await agregarGastoAction(restauranteId, { dia, concepto, monto: valor });
+      const r = await agregarGastoAction(restauranteId, { dia, concepto, monto: valor, proveedor });
       if (r.error) {
         setError(r.error);
         return;
       }
-      setError(null);
-      setConcepto('');
-      setMonto('');
+      limpiar();
+      if (otro) {
+        setGuardados(n => n + 1);
+      } else {
+        setAbierto(false);
+      }
     });
   };
 
   return (
-    <form onSubmit={guardar} className="flex flex-wrap items-end gap-2">
-      <Input type="date" value={dia} onChange={e => setDia(e.target.value)} className="w-40" aria-label="Fecha" />
-      <Input value={concepto} onChange={e => setConcepto(e.target.value)} placeholder="Qué se pagó (ej. Aguacate)" className="min-w-48 flex-1" aria-label="Concepto" />
-      <Input
-        inputMode="numeric"
-        value={monto ? Number(monto.replace(/\D/g, '')).toLocaleString('es-CO') : ''}
-        onChange={e => setMonto(e.target.value.replace(/\D/g, ''))}
-        placeholder="Valor"
-        className="w-36 text-right tabular-nums"
-        aria-label="Valor"
-      />
-      <Button type="submit" disabled={pendiente} className="gap-1">
-        {pendiente ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-        Agregar
-      </Button>
-      {error && <p className="w-full text-sm text-red-600">{error}</p>}
-    </form>
+    <Dialog
+      open={abierto}
+      onOpenChange={(v) => {
+        setAbierto(v);
+        if (v) {
+          setGuardados(0);
+          setError(null);
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="outline" className="gap-2">
+          <Plus className="size-4" />
+          Agregar gasto
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Agregar un gasto</DialogTitle>
+          <DialogDescription>Para lo que no está en la libreta ni en una factura.</DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            guardar(false);
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="grid gap-1.5">
+            <Label htmlFor="gasto-concepto">Qué se pagó</Label>
+            <Input id="gasto-concepto" value={concepto} onChange={e => setConcepto(e.target.value)} placeholder="Ej. Aguacate, Arriendo, Gas" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="gasto-valor">Valor</Label>
+              <Input
+                id="gasto-valor"
+                inputMode="numeric"
+                value={monto ? `$ ${Number(monto).toLocaleString('es-CO')}` : ''}
+                onChange={e => setMonto(e.target.value.replace(/\D/g, ''))}
+                placeholder="$ 0"
+                className="text-right text-lg tabular-nums"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="gasto-fecha">Fecha</Label>
+              <Input id="gasto-fecha" type="date" value={dia} max={diaInicial} onChange={e => setDia(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="gasto-proveedor">
+              Proveedor
+              {' '}
+              <span className="font-normal text-muted-foreground">(opcional)</span>
+            </Label>
+            <Input id="gasto-proveedor" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="A quién se le pagó" />
+          </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          {guardados > 0 && !error && (
+            <p className="text-sm text-emerald-600">
+              {guardados === 1 ? 'Gasto guardado. Puedes agregar otro.' : `${guardados} gastos guardados. Puedes agregar otro.`}
+            </p>
+          )}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button type="button" variant="outline" disabled={pendiente} onClick={() => guardar(true)}>
+              Guardar y agregar otro
+            </Button>
+            <Button type="submit" disabled={pendiente} className="gap-1">
+              {pendiente && <Loader2 className="size-4 animate-spin" />}
+              Guardar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

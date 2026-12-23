@@ -1,5 +1,5 @@
 import type { CierreLibreta, GastoGuardado } from '@/services/gastos.service';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
@@ -94,6 +94,13 @@ export default async function GastosPage({
             <Button asChild variant="outline" size="icon" aria-label="Mes siguiente" disabled={mes >= mesActual}>
               {mes >= mesActual ? <span><ChevronRight className="size-4" /></span> : <Link href={query(moverMes(mes, 1))}><ChevronRight className="size-4" /></Link>}
             </Button>
+            <AgregarGasto restauranteId={seleccionado.id} diaInicial={hoy} />
+            <Button asChild variant="outline" className="gap-2">
+              <a href={`/api/gastos/exportar?restauranteId=${seleccionado.id}&mes=${mes}`} download>
+                <Download className="size-4" />
+                Exportar a Excel
+              </a>
+            </Button>
             <ImportarGastos restauranteId={seleccionado.id} />
           </div>
         </div>
@@ -105,15 +112,6 @@ export default async function GastosPage({
           <Dato titulo="Mayor gasto" valor={top[0] ? formatearPesos(top[0][1]) : '—'} detalle={top[0] ? top[0][0] : undefined} />
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Agregar un gasto</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AgregarGasto restauranteId={seleccionado.id} diaInicial={hoy} />
-          </CardContent>
-        </Card>
-
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <Card>
             <CardHeader>
@@ -122,7 +120,7 @@ export default async function GastosPage({
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {diasOrdenados.length === 0 && (
-                <p className="text-sm text-muted-foreground">No hay gastos este mes. Importa la libreta o una factura, o agrégalos a mano.</p>
+                <p className="text-sm text-muted-foreground">No hay gastos este mes. Importa la libreta o una factura, o usa «Agregar gasto».</p>
               )}
               {diasOrdenados.map((dia) => {
                 const lista = porDia.get(dia) ?? [];
