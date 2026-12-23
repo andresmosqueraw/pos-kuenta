@@ -279,9 +279,12 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         </DialogHeader>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+          <div className="flex flex-wrap items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
             <XCircle className="mt-0.5 size-4 shrink-0" />
-            {error}
+            <span className="flex-1">{error}</span>
+            {paso === 'revisar' && dias.length === 0 && (
+              <Button variant="outline" size="sm" onClick={reiniciar}>Volver</Button>
+            )}
           </div>
         )}
 
@@ -427,7 +430,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
             </div>
           </>
         )}
-        {paso === 'revisar' && dias.length === 0 && (
+        {paso === 'revisar' && dias.length === 0 && !error && (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">No se encontraron gastos en el documento.</p>
             <Button variant="outline" onClick={reiniciar}>Probar con otro archivo</Button>
