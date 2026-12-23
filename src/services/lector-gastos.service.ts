@@ -313,8 +313,15 @@ async function leerCon(p: Proveedor, imagen: { base64: string; mime: string }, p
 export async function leerPaginaGastos(
   imagen: { base64: string; mime: string },
   contexto: { local: string; ultimaFecha?: string | null; hoy: string; tipoEsperado?: TipoDocumento },
+  /** Solo para probar: usa únicamente la IA gratis cuyo modelo contenga este texto */
+  forzar?: string,
 ): Promise<PaginaLeida> {
-  const proveedores = cadena().filter(p => p.llave);
+  const proveedores = cadena().filter(p => p.llave && (!forzar || (p.gratis && p.modelo.includes(forzar))));
+  if (forzar) {
+    for (const p of proveedores) {
+      agotados.delete(claveDe(p));
+    }
+  }
   if (proveedores.length === 0) {
     throw new ErrorLector('Falta configurar una llave de IA (GEMINI_API_KEY_GRATIS o GEMINI_API_KEY) en el servidor.');
   }

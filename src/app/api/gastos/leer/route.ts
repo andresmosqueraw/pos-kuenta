@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     mime?: string;
     ultimaFecha?: string | null;
     tipoEsperado?: TipoDocumento;
+    forzar?: string;
   } | null;
 
   const restauranteId = Number(cuerpo?.restauranteId);
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
     const pagina = await leerPaginaGastos(
       { base64: cuerpo.imagen, mime: cuerpo.mime! },
       { local: local.nombre, ultimaFecha: cuerpo.ultimaFecha, hoy: diaTrabajo(new Date()), tipoEsperado: cuerpo.tipoEsperado },
+      typeof cuerpo.forzar === 'string' && cuerpo.forzar ? cuerpo.forzar : undefined,
     );
     return NextResponse.json({ pagina }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
