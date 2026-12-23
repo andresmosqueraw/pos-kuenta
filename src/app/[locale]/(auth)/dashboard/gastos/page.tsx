@@ -81,13 +81,13 @@ export default async function GastosPage({
               {' '}
               {seleccionado.nombre}
             </h1>
-            <p className="text-sm text-muted-foreground first-letter:uppercase">{rango.titulo}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SelectorPeriodo restauranteId={seleccionado.id} periodo={rango.periodo} fecha={rango.fecha} hoy={hoy} />
             <Button asChild variant="outline" size="icon" aria-label="Periodo anterior">
               <Link href={query(rango.anterior)}><ChevronLeft className="size-4" /></Link>
             </Button>
+            <span className="inline-block min-w-28 text-center text-sm font-medium whitespace-nowrap first-letter:uppercase">{rango.titulo}</span>
             <Button asChild variant="outline" size="icon" aria-label="Periodo siguiente" disabled={!rango.siguiente}>
               {rango.siguiente ? <Link href={query(rango.siguiente)}><ChevronRight className="size-4" /></Link> : <span><ChevronRight className="size-4" /></span>}
             </Button>
