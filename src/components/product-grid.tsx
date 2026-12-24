@@ -54,8 +54,8 @@ export default function ProductGrid({
           </div>
           <CardContent className="p-3">
             <div>
-              <h3 className="text-base leading-tight font-medium break-words">{product.name}</h3>
-              <p className="text-base font-semibold text-foreground">
+              <h3 className="text-lg leading-snug font-semibold break-words">{product.name}</h3>
+              <p className="text-xl font-bold text-foreground">
                 $
                 {product.price.toFixed(2)}
               </p>
