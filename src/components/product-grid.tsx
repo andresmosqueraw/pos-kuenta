@@ -36,7 +36,7 @@ export default function ProductGrid({
         <Card
           key={product.id}
           // content-visibility: las tarjetas fuera de pantalla no se pintan hasta que se ven
-          className="group relative cursor-pointer overflow-hidden transition-transform duration-100 [contain-intrinsic-size:auto_280px] [content-visibility:auto] active:scale-95"
+          className="group relative cursor-pointer gap-0 overflow-hidden transition-transform duration-100 [contain-intrinsic-size:auto_280px] [content-visibility:auto] active:scale-95"
           onClick={() => addToCart(product)}
         >
           <div className="relative aspect-square bg-muted">
@@ -53,7 +53,7 @@ export default function ProductGrid({
               className="absolute inset-0 h-full w-full object-cover"
             />
           </div>
-          <CardContent className="p-3">
+          <CardContent className="px-3 pt-2 pb-3">
             <div>
               <h3 className="text-lg leading-snug font-semibold break-words">{product.name}</h3>
               <p className="text-xl font-bold text-foreground tabular-nums">{formatearPesos(product.price)}</p>
