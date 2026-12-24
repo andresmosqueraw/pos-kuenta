@@ -19,7 +19,7 @@ function norm(s: string): string {
 // general y gana la primera que coincide con el nombre (sin tildes).
 // ---------------------------------------------------------------------
 
-type Fondo = 'comida' | 'bebida' | 'dulce' | 'otro';
+type Fondo = 'comida' | 'bebida' | 'dulce' | 'ropa' | 'otro';
 
 type ReglaImagen = { patron: RegExp; foto?: string; emoji?: string; fondo?: Fondo };
 
@@ -27,10 +27,17 @@ const FONDOS: Record<Fondo, [string, string]> = {
   comida: ['#fde7c8', '#f7c68f'],
   bebida: ['#d6ecfa', '#a9d2f0'],
   dulce: ['#fbdbe6', '#f3b3c9'],
+  ropa: ['#e4e1f5', '#c3bce8'],
   otro: ['#e7e5e4', '#cfcbc8'],
 };
 
 const REGLAS_IMAGEN: ReglaImagen[] = [
+  // Ropa (boutique)
+  { patron: /chaqueta/, emoji: '🧥', fondo: 'ropa' },
+  { patron: /vestido|falda|enterizo/, emoji: '👗', fondo: 'ropa' },
+  { patron: /pantalon|jean|short/, emoji: '👖', fondo: 'ropa' },
+  { patron: /blusa|camiseta|body/, emoji: '👚', fondo: 'ropa' },
+
   // Empaques y servicios
   { patron: /icopor|desechable/, emoji: '🥡', fondo: 'otro' },
   { patron: /microondas/, emoji: '♨️', fondo: 'otro' },

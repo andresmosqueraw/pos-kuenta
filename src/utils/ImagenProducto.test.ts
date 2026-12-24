@@ -24,6 +24,16 @@ describe('asignarImagenAProducto', () => {
     expect(emojiDe('Cerveza Poker')).toBe('🍺');
   });
 
+  it('usa íconos de ropa en la boutique', () => {
+    expect(emojiDe('Pantalones Dicxus')).toBe('👖');
+    expect(emojiDe('Mochos Jeans')).toBe('👖');
+    expect(emojiDe('Conjunto de jeans y chaqueta')).toBe('🧥');
+    expect(emojiDe('Vestidos Jeans')).toBe('👗');
+    expect(emojiDe('Enterizo largo')).toBe('👗');
+    expect(emojiDe('Bodys')).toBe('👚');
+    expect(emojiDe('Blusa corta manga larga')).toBe('👚');
+  });
+
   it('usa la foto propia del producto cuando la tiene', () => {
     expect(asignarImagenAProducto('Arepa con doble queso y jamón', 79)).toBe('/products/fotos/p79.webp');
     expect(asignarImagenAProducto('Pan', 999_999)).toMatch(/^data:image\/svg/);
