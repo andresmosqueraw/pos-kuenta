@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import CartSidebar from '@/components/cart-sidebar';
-import CategorySidebar from '@/components/category-sidebar';
+import CategorySidebar, { BotonGuardarYVolver } from '@/components/category-sidebar';
 import ProductGrid from '@/components/product-grid';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -88,16 +88,11 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
 
   return (
     <div className="flex h-screen bg-background">
-      <CategorySidebar
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        categorias={categorias}
-      />
-
       <main className="flex h-screen flex-1 flex-col overflow-hidden">
         <div className="sticky top-0 z-10 border-b bg-background p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
+              <BotonGuardarYVolver />
               <h1 className="shrink-0 text-2xl font-bold">Punto de Venta</h1>
               {tipo && (
                 <span
@@ -146,6 +141,12 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
             productos={productos}
           />
         </div>
+
+        <CategorySidebar
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          categorias={categorias}
+        />
       </main>
 
       <CartSidebar />

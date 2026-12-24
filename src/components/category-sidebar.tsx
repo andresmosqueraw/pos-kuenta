@@ -59,107 +59,80 @@ const ICONOS_POR_CATEGORIA: Record<string, React.ElementType> = {
   default: ShoppingBag,
 };
 
+export function BotonGuardarYVolver() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  const handleBackToDashboard = () => {
+    setIsNavigating(true);
+    // Mantener el local seleccionado al volver a Mesas
+    const restauranteId = searchParams.get('restauranteId');
+    const dashboardUrl = restauranteId ? `/dashboard?restauranteId=${restauranteId}` : '/dashboard';
+    // Mesas ya está precargada: abre al instante y se actualiza sola por detrás
+    router.push(dashboardUrl);
+  };
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="shrink-0"
+      onClick={handleBackToDashboard}
+      disabled={isNavigating}
+    >
+      {isNavigating ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeft className="size-4" />}
+      {isNavigating ? 'Cargando...' : 'Guardar y volver'}
+    </Button>
+  );
+}
+
+/** Selector de categorías horizontal, abajo como un pie de página. */
 export default function CategorySidebar({
   selectedCategory,
   onSelectCategory,
   categorias = EMPTY_CATEGORIAS,
 }: CategorySidebarProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [isNavigating, setIsNavigating] = useState(false);
-
   // Construir lista de categorías dinámicamente
   const categoriasMostradas = useMemo(() => {
     if (categorias.length === 0) {
       return categoriasEstaticas;
     }
-
-    // Agregar "All Products" al inicio
-    const todasLasCategorias: CategoryItem[] = [
-      {
-        id: 'all',
-        name: 'Todos',
-        icon: LayoutGrid,
-      },
-    ];
-
-    // Agregar categorías de Supabase
-    categorias.forEach((cat) => {
-      const icon = ICONOS_POR_CATEGORIA[cat.slug] || ICONOS_POR_CATEGORIA.default || ShoppingBag;
-      todasLasCategorias.push({
+    return [
+      { id: 'all', name: 'Todos', icon: LayoutGrid },
+      ...categorias.map(cat => ({
         id: cat.slug,
         name: cat.nombre,
-        icon,
-      });
-    });
-
-    return todasLasCategorias;
+        icon: ICONOS_POR_CATEGORIA[cat.slug] || ShoppingBag,
+      })),
+    ] satisfies CategoryItem[];
   }, [categorias]);
 
-  const handleBackToDashboard = async () => {
-    setIsNavigating(true);
-
-    try {
-      // Obtener restauranteId de la URL del POS para mantener el restaurante seleccionado
-      const restauranteId = searchParams.get('restauranteId');
-
-      // Construir URL del dashboard con restauranteId si existe
-      const dashboardUrl = restauranteId
-        ? `/dashboard?restauranteId=${restauranteId}`
-        : '/dashboard';
-
-      // Mesas ya está precargada: abre al instante y se actualiza sola por detrás
-      router.push(dashboardUrl);
-    } catch (error) {
-      console.error('Error al navegar al dashboard:', error);
-      setIsNavigating(false);
-    }
-  };
-
   return (
-    <div className="flex h-screen w-40 flex-col border-r bg-background p-4">
-      <button
-        type="button"
-        className="group relative mb-4 w-full shrink-0 overflow-hidden rounded border border-blue-400 bg-blue-900 px-6 py-3 font-mono tracking-wider text-blue-300 uppercase transition-all duration-300 hover:border-blue-300 disabled:pointer-events-none disabled:opacity-50"
-        onClick={handleBackToDashboard}
-        disabled={isNavigating}
-      >
-        {isNavigating
-          ? (
-              <Loader2 className="mr-2 inline-block h-5 w-5 animate-spin" />
-            )
-          : (
-              <ArrowLeft className="mr-2 inline-block h-5 w-5" />
-            )}
-        {isNavigating ? 'Cargando...' : 'Guardar y volver a mesas'}
-        <div className="absolute inset-0 rounded border-2 border-blue-400 opacity-0 transition-opacity duration-300 group-hover:animate-pulse group-hover:opacity-100" />
-        <div className="absolute top-1/2 left-1/2 h-0 w-0 -translate-x-10 -translate-y-10 rounded-full border-2 border-blue-400 transition-all duration-500 group-hover:h-20 group-hover:w-20" />
-      </button>
-      <h2 className="mb-4 shrink-0 text-lg font-semibold">Categorías</h2>
-      <div className="flex-1 overflow-y-auto">
-        <div className="grid gap-3">
-          {categoriasMostradas.map((category) => {
-            const Icon = category.icon;
-            return (
-              <Button
-                key={category.id}
-                variant="ghost"
-                className={cn(
-                  'flex h-auto flex-col items-center justify-center py-4 border bg-transparent',
-                  selectedCategory === category.id
-                    ? 'border-2 border-primary text-foreground font-medium'
-                    : 'border-muted text-muted-foreground hover:border-muted-foreground hover:text-foreground',
-                  'hover:bg-transparent',
-                )}
-                onClick={() => onSelectCategory(category.id)}
-              >
-                <Icon className="mb-2 h-6 w-6" />
-                <span className="text-sm">{category.name}</span>
-              </Button>
-            );
-          })}
-        </div>
+    <nav aria-label="Categorías" className="shrink-0 border-t bg-background px-4 py-2">
+      <div className="flex gap-2 overflow-x-auto">
+        {categoriasMostradas.map((category) => {
+          const Icon = category.icon;
+          const activa = selectedCategory === category.id;
+          return (
+            <Button
+              key={category.id}
+              variant="ghost"
+              aria-pressed={activa}
+              className={cn(
+                'h-auto shrink-0 flex-col gap-1 border bg-transparent px-5 py-2 hover:bg-transparent',
+                activa
+                  ? 'border-2 border-primary font-medium text-foreground'
+                  : 'border-muted text-muted-foreground hover:border-muted-foreground hover:text-foreground',
+              )}
+              onClick={() => onSelectCategory(category.id)}
+            >
+              <Icon className="size-5" />
+              <span className="text-sm whitespace-nowrap">{category.name}</span>
+            </Button>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
 }
