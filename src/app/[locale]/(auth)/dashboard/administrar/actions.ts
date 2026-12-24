@@ -153,3 +153,23 @@ export async function activarSuscripcionAction(_prev: AdminState, f: FormData): 
   }
   redirect(initPoint);
 }
+
+// Impuesto incluido en los precios: "ninguno", "inc-8", "iva-19" o "iva-5"
+const IMPUESTOS: Record<string, { codigo: '01' | '04' | null; tarifa: number }> = {
+  'ninguno': { codigo: null, tarifa: 0 },
+  'inc-8': { codigo: '04', tarifa: 8 },
+  'iva-19': { codigo: '01', tarifa: 19 },
+  'iva-5': { codigo: '01', tarifa: 5 },
+};
+
+export async function guardarImpuestoAction(_prev: AdminState, f: FormData) {
+  const impuesto = IMPUESTOS[texto(f.get('impuesto'))];
+  if (!impuesto) {
+    return { error: 'Elige el impuesto del local.' };
+  }
+  return llamar('actualizar_impuesto_local', {
+    p_restaurante_id: id(f.get('restauranteId')),
+    p_codigo: impuesto.codigo,
+    p_tarifa: impuesto.tarifa,
+  }, 'Impuesto guardado');
+}

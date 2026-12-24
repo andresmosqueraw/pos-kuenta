@@ -32,6 +32,8 @@ export type Restaurante = {
   logo_url?: string | null;
   /** Logo horizontal con el nombre completo (encabezado) */
   logo_nombre_url?: string | null;
+  impuesto_codigo?: '01' | '04' | null;
+  impuesto_tarifa?: number | string | null;
   creado_en: string;
 };
 

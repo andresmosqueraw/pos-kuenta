@@ -6,6 +6,7 @@ import { ListaDiferida } from '@/components/ListaDiferida';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { factusConfigurado, factusEsPrueba } from '@/libs/Factus';
 import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
 import { createClient } from '@/libs/supabase/server';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
@@ -19,6 +20,7 @@ import {
   CategoriaForm,
   DatosLocalForm,
   EliminarMesaButton,
+  ImpuestoForm,
   ProductoForm,
 } from './AdminForms';
 
@@ -69,6 +71,30 @@ function EstadoSuscripcion({ resumen, local, email }: { resumen: ResumenSuscripc
       )}
     </div>
   );
+}
+
+function valorImpuesto(r: { impuesto_codigo?: string | null; impuesto_tarifa?: number | string | null }) {
+  const tarifa = Number(r.impuesto_tarifa ?? 0);
+  if (r.impuesto_codigo === '04') {
+    return 'inc-8';
+  }
+  if (r.impuesto_codigo === '01') {
+    return tarifa === 5 ? 'iva-5' : 'iva-19';
+  }
+  return 'ninguno';
+}
+
+function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
+  if (!factusConfigurado(restauranteId)) {
+    return (
+      <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+        Sin conectar. Falta la cuenta de Factus de este local (proveedor autorizado por la DIAN).
+      </p>
+    );
+  }
+  return factusEsPrueba()
+    ? <p className="rounded-md border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-sm">Conectada en modo de prueba: las facturas no tienen validez ante la DIAN.</p>
+    : <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">Conectada con la DIAN a través de Factus.</p>;
 }
 
 export default async function AdministrarPage({
@@ -160,6 +186,19 @@ export default async function AdministrarPage({
             </CardHeader>
             <CardContent>
               <DatosLocalForm restaurante={seleccionado} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Facturación electrónica</CardTitle>
+              <CardDescription>
+                Opcional en cada venta: en el recibo o en Ventas toca «Factura electrónica» cuando el cliente la pida.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <EstadoFacturacion restauranteId={seleccionado.id} />
+              <ImpuestoForm restauranteId={seleccionado.id} valor={valorImpuesto(seleccionado)} />
             </CardContent>
           </Card>
         </div>

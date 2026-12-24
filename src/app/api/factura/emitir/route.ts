@@ -1,0 +1,14 @@
+import type { NextRequest } from 'next/server';
+import type { ClienteFactura } from '@/utils/FacturaElectronica';
+import { NextResponse } from 'next/server';
+import { facturarVenta } from '@/services/factura-electronica.service';
+
+export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => null) as { ventaId?: unknown; cliente?: ClienteFactura } | null;
+  const ventaId = Number(body?.ventaId);
+  if (!Number.isInteger(ventaId) || ventaId <= 0 || !body?.cliente) {
+    return NextResponse.json({ ok: false, error: 'Faltan datos de la venta o del cliente.' }, { status: 400 });
+  }
+  const resultado = await facturarVenta(ventaId, body.cliente);
+  return NextResponse.json(resultado, { status: resultado.ok ? 200 : 422 });
+}

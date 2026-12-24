@@ -4,6 +4,7 @@ import { Check, Printer } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { FacturarVenta } from '@/components/FacturarVenta';
 import { Button } from '@/components/ui/button';
 import { useThermalPrinter } from '@/hooks/useThermalPrinter';
 import { precargarCompleta } from '@/utils/RutasPOS';
@@ -282,6 +283,12 @@ export default function SuccessPage() {
           <Printer className="mr-2 h-4 w-4" />
           {printing ? 'Imprimiendo...' : 'Imprimir Recibo'}
         </Button>
+
+        {estadoPago === 'ok' && ventaConfirmada && (
+          <div className="mx-auto flex w-[80mm] justify-center [&>button]:w-full">
+            <FacturarVenta ventaId={Number(ventaConfirmada)} alAbrir={() => setSegundos(null)} />
+          </div>
+        )}
 
         {printError && (
           <div className="mx-auto w-[80mm] space-y-2 rounded-md border border-red-200 bg-red-50 p-3 text-center text-xs">

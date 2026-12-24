@@ -15,6 +15,7 @@ import {
   eliminarMesaAction,
   eliminarProductoAction,
   guardarCategoriaAction,
+  guardarImpuestoAction,
   guardarProductoAction,
 } from './actions';
 import { FotoProducto } from './FotoProducto';
@@ -203,5 +204,31 @@ export function ProductoForm({
       <Mensaje state={state} />
       <Mensaje state={estadoEliminar} />
     </div>
+  );
+}
+
+export function ImpuestoForm({ restauranteId, valor }: { restauranteId: number; valor: string }) {
+  const [state, action, pending] = useActionState(guardarImpuestoAction, inicial);
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="restauranteId" value={restauranteId} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="impuestoLocal">Impuesto incluido en los precios</Label>
+        <Select name="impuesto" defaultValue={valor}>
+          <SelectTrigger id="impuestoLocal" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="inc-8">Impoconsumo 8 % (restaurantes)</SelectItem>
+            <SelectItem value="iva-19">IVA 19 %</SelectItem>
+            <SelectItem value="iva-5">IVA 5 %</SelectItem>
+            <SelectItem value="ninguno">Sin impuesto (no responsable de IVA)</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          Míralo en el RUT del local, casilla 53 (responsabilidades): 48 = IVA, 49 = no responsable de IVA, 33 = impoconsumo. Solo cambia cómo se desglosa la factura; el precio que paga el cliente es el mismo.
+        </p>
+      </div>
+      <Mensaje state={state} />
+      <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Guardar impuesto'}</Button>
+    </form>
   );
 }

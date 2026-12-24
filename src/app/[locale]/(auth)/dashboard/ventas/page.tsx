@@ -1,10 +1,13 @@
+import type { FacturaDeVenta } from '@/services/factura-electronica.service';
 import type { VentaDelDia, VentasDelDia } from '@/services/ventas.service';
 import { ChevronLeft, ChevronRight, Download, MapPin, Table } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
+import { FacturaEmitida, FacturarVenta } from '@/components/FacturarVenta';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { getFacturasDeVentas } from '@/services/factura-electronica.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getVentasDelDia } from '@/services/ventas.service';
 import { diaTrabajo, esDiaValido, sumarDias } from '@/utils/DiaTrabajo';
@@ -64,7 +67,7 @@ function Pedido({ venta }: { venta: VentaDelDia }) {
   );
 }
 
-function ListaVentas({ ventas }: { ventas: VentaDelDia[] }) {
+function ListaVentas({ ventas, facturas }: { ventas: VentaDelDia[]; facturas: Record<number, FacturaDeVenta> }) {
   if (ventas.length === 0) {
     return <p className="text-sm text-muted-foreground">No hubo ventas este día.</p>;
   }
@@ -76,6 +79,11 @@ function ListaVentas({ ventas }: { ventas: VentaDelDia[] }) {
             <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
             <span className="w-20 shrink-0 text-muted-foreground tabular-nums">{hora(v.momento)}</span>
             <span className="min-w-0 flex-1 truncate"><Pedido venta={v} /></span>
+            {facturas[v.id] && (
+              <span className="hidden shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 sm:inline dark:text-emerald-400">
+                {facturas[v.id]!.numero}
+              </span>
+            )}
             <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground sm:inline">
               {nombreMetodoPago(v.metodo_pago)}
             </span>
@@ -118,6 +126,11 @@ function ListaVentas({ ventas }: { ventas: VentaDelDia[] }) {
                 </>
               )}
               {v.direccion && <span>{v.direccion}</span>}
+            </div>
+            <div className="mt-3">
+              {facturas[v.id]
+                ? <FacturaEmitida factura={facturas[v.id]!} />
+                : <FacturarVenta ventaId={v.id} size="sm" />}
             </div>
           </div>
         </details>
@@ -175,6 +188,7 @@ export default async function VentasPage({
   const pagina = Math.min(paginas, Math.max(1, Math.floor(Number(paginaParam)) || 1));
   const desde = (pagina - 1) * POR_PAGINA;
   const ventasPagina = datos?.ventas.slice(desde, desde + POR_PAGINA) ?? [];
+  const facturas = await getFacturasDeVentas(ventasPagina.map(v => v.id));
 
   const resumen = datos?.resumen;
   const promedio = resumen && resumen.num_ventas > 0 ? resumen.total / resumen.num_ventas : 0;
@@ -282,7 +296,7 @@ export default async function VentasPage({
                       <CardDescription>Toca una venta para ver qué se vendió.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3">
-                      <ListaVentas ventas={ventasPagina} />
+                      <ListaVentas ventas={ventasPagina} facturas={facturas} />
                       {paginas > 1 && (
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span className="text-muted-foreground tabular-nums">
