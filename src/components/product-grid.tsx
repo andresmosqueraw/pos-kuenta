@@ -4,6 +4,7 @@ import type { Product } from '../app/[locale]/(auth)/pos/context/cart-context';
 import { PlusCircle } from 'lucide-react';
 
 import { Card, CardContent } from '@/components/ui/card';
+import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
 import { products as productosEstaticos } from '../app/[locale]/(auth)/pos/data/products';
 
@@ -55,10 +56,7 @@ export default function ProductGrid({
           <CardContent className="p-3">
             <div>
               <h3 className="text-lg leading-snug font-semibold break-words">{product.name}</h3>
-              <p className="text-xl font-bold text-foreground">
-                $
-                {product.price.toFixed(2)}
-              </p>
+              <p className="text-xl font-bold text-foreground tabular-nums">{formatearPesos(product.price)}</p>
             </div>
           </CardContent>
         </Card>

@@ -111,17 +111,11 @@ export default function CartSidebar() {
                         <div className="flex justify-between gap-2">
                           <h3 className="flex-1 leading-tight font-medium break-words">{item.name}</h3>
                           <div className="flex shrink-0 items-center gap-2">
-                            <p className="font-medium">
-                              $
-                              {(item.price * item.quantity).toFixed(2)}
-                            </p>
+                            <p className="font-medium tabular-nums">{formatearPesos(item.price * item.quantity)}</p>
                           </div>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          $
-                          {item.price.toFixed(2)}
-                          {' '}
-                          cada uno
+                          {`${formatearPesos(item.price)} cada uno`}
                         </p>
                         <div className="mt-auto flex items-center justify-between">
                           <div className="flex items-center">
