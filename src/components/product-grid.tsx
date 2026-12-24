@@ -4,6 +4,7 @@ import type { Product } from '../app/[locale]/(auth)/pos/context/cart-context';
 import { PlusCircle } from 'lucide-react';
 
 import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
 import { useCart } from '../app/[locale]/(auth)/pos/context/cart-context';
 import { products as productosEstaticos } from '../app/[locale]/(auth)/pos/data/products';
@@ -52,6 +53,16 @@ export default function ProductGrid({
               draggable={false}
               className="absolute inset-0 h-full w-full object-cover"
             />
+            {product.stock !== null && product.stock !== undefined && (
+              <span
+                className={cn(
+                  'absolute top-2 right-2 z-20 rounded-full px-2 py-0.5 text-xs font-semibold shadow-sm tabular-nums',
+                  product.stock <= 0 ? 'bg-red-600 text-white' : product.stock <= 3 ? 'bg-amber-400 text-black' : 'bg-white/90 text-black',
+                )}
+              >
+                {product.stock <= 0 ? 'Agotado' : `Quedan ${product.stock.toLocaleString('es-CO')}`}
+              </span>
+            )}
           </div>
           <CardContent className="px-3 pt-2 pb-3">
             <div>

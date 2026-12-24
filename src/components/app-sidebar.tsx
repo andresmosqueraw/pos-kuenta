@@ -19,12 +19,13 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar';
 
-export type SeccionDashboard = 'mesas' | 'ventas' | 'gastos' | 'caja' | 'administrar';
+export type SeccionDashboard = 'mesas' | 'ventas' | 'gastos' | 'inventario' | 'caja' | 'administrar';
 
 const secciones: { id: SeccionDashboard; title: string; path: string; soloAdmin?: boolean }[] = [
   { id: 'mesas', title: 'Mesas y Domicilios', path: '/dashboard' },
   { id: 'ventas', title: 'Ventas', path: '/dashboard/ventas' },
   { id: 'gastos', title: 'Gastos', path: '/dashboard/gastos' },
+  { id: 'inventario', title: 'Inventario', path: '/dashboard/inventario' },
   { id: 'caja', title: 'Historial de caja', path: '/dashboard/caja' },
   { id: 'administrar', title: 'Administrar local', path: '/dashboard/administrar', soloAdmin: true },
 ];

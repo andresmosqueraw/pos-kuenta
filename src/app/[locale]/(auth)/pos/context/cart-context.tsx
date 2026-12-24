@@ -12,6 +12,8 @@ export type Product = {
   image: string;
   category: string;
   productoRestauranteId?: number;
+  /** Existencia en inventario; null o ausente = no lleva inventario */
+  stock?: number | null;
 };
 
 type CartItem = ItemCarrito;

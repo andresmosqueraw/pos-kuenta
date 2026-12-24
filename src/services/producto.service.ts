@@ -50,6 +50,7 @@ export async function getProductosByRestaurante(
       precio_venta,
       disponible,
       imagen_url,
+      stock,
       producto:producto_id (
         id,
         nombre,
@@ -145,6 +146,7 @@ export async function getProductosByRestaurante(
         image: item.imagen_url ?? asignarImagenAProducto(producto.nombre, producto.id),
         category: categoriaSlug,
         productoRestauranteId: item.id,
+        stock: item.stock === null || item.stock === undefined ? null : Number(item.stock),
       };
     });
 

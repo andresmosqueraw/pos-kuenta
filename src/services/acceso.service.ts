@@ -41,3 +41,11 @@ export async function tieneAccesoRestaurante(restauranteId: number): Promise<boo
   const restaurantes = await getRestaurantesPermitidos();
   return restaurantes.some(r => r.id === restauranteId);
 }
+
+export async function esAdminRestaurante(restauranteId: number): Promise<boolean> {
+  if (!Number.isFinite(restauranteId)) {
+    return false;
+  }
+  const restaurantes = await getRestaurantesPermitidos();
+  return restaurantes.some(r => r.id === restauranteId && r.rol === 'admin');
+}
