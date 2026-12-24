@@ -76,8 +76,7 @@ export function BotonGuardarYVolver() {
   return (
     <Button
       type="button"
-      variant="outline"
-      className="shrink-0"
+      className="shrink-0 shadow-sm"
       onClick={handleBackToDashboard}
       disabled={isNavigating}
     >
@@ -110,28 +109,30 @@ export default function CategorySidebar({
 
   return (
     <nav aria-label="Categorías" className="shrink-0 border-t bg-background px-4 py-2">
-      <div className="flex gap-2 overflow-x-auto">
-        {categoriasMostradas.map((category) => {
-          const Icon = category.icon;
-          const activa = selectedCategory === category.id;
-          return (
-            <Button
-              key={category.id}
-              variant="ghost"
-              aria-pressed={activa}
-              className={cn(
-                'h-auto shrink-0 flex-col gap-1 border bg-transparent px-5 py-2 hover:bg-transparent',
-                activa
-                  ? 'border-2 border-primary font-medium text-foreground'
-                  : 'border-muted text-muted-foreground hover:border-muted-foreground hover:text-foreground',
-              )}
-              onClick={() => onSelectCategory(category.id)}
-            >
-              <Icon className="size-5" />
-              <span className="text-sm whitespace-nowrap">{category.name}</span>
-            </Button>
-          );
-        })}
+      <div className="overflow-x-auto">
+        <div className="mx-auto flex w-max gap-2">
+          {categoriasMostradas.map((category) => {
+            const Icon = category.icon;
+            const activa = selectedCategory === category.id;
+            return (
+              <Button
+                key={category.id}
+                variant="ghost"
+                aria-pressed={activa}
+                className={cn(
+                  'h-auto shrink-0 flex-col gap-1 border bg-transparent px-5 py-2 hover:bg-transparent',
+                  activa
+                    ? 'border-2 border-primary font-medium text-foreground'
+                    : 'border-muted text-muted-foreground hover:border-muted-foreground hover:text-foreground',
+                )}
+                onClick={() => onSelectCategory(category.id)}
+              >
+                <Icon className="size-5" />
+                <span className="text-sm whitespace-nowrap">{category.name}</span>
+              </Button>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
