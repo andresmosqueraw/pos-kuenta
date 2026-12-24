@@ -94,7 +94,7 @@ export async function facturarVenta(ventaId: number, cliente: ClienteFactura): P
         url_publica: emitida.urlPublica,
         qr: emitida.qr,
         cliente,
-        total: emitida.total ?? venta.total,
+        total: venta.total, // lo cobrado; Factus da el total sin el redondeo de centavos
       })
       .select('venta_id, numero, cufe, url_publica, creado_en')
       .single();

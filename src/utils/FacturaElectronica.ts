@@ -21,6 +21,7 @@ export type ItemVentaFactura = { productoId: number | null; nombre: string; cant
 export const CONSUMIDOR_FINAL = '222222222222';
 
 const dos = (n: number) => n.toFixed(2);
+const centavos = (n: number) => Math.round(n * 100) / 100;
 
 /** Precio sin impuesto a partir del precio con impuesto incluido. */
 export function precioSinImpuesto(precioConImpuesto: number, tarifa: number): number {
@@ -69,6 +70,14 @@ export function armarFactura({
 }) {
   const conImpuesto = impuesto.codigo !== null && impuesto.tarifa > 0;
   const total = items.reduce((s, i) => s + i.cantidad * i.precioUnitario, 0);
+  const precios = items.map(i => (conImpuesto ? precioSinImpuesto(i.precioUnitario, impuesto.tarifa) : i.precioUnitario));
+  // Total que calcula la DIAN (base + impuesto por línea, a centavos). Puede diferir
+  // del cobrado por centavos al quitar el impuesto: esa diferencia va como redondeo.
+  const totalCalculado = items.reduce((s, i, n) => {
+    const base = centavos(precios[n]! * i.cantidad);
+    return s + base + (conImpuesto ? centavos(base * impuesto.tarifa / 100) : 0);
+  }, 0);
+  const redondeo = centavos(total - totalCalculado);
 
   const customer = cliente.tipo === 'consumidor_final'
     ? {
@@ -97,6 +106,7 @@ export function armarFactura({
     reference_code: referencia,
     ...(rangoId ? { numbering_range_id: rangoId } : {}),
     send_email: cliente.tipo === 'cliente' && Boolean(cliente.correo?.trim()),
+    ...(redondeo !== 0 ? { cash_rounding_amount: dos(redondeo) } : {}),
     payment_details: [{
       payment_form: '1', // contado
       payment_method_code: metodoPago === 'efectivo' ? '10' : '47', // efectivo · transferencia (Nequi)
@@ -108,10 +118,12 @@ export function armarFactura({
       name: i.nombre,
       quantity: dos(i.cantidad),
       discount_rate: '0.00',
-      price: dos(conImpuesto ? precioSinImpuesto(i.precioUnitario, impuesto.tarifa) : i.precioUnitario),
+      price: dos(precios[n]!),
       unit_measure_code: '94', // unidad
       standard_code: '999', // código propio del vendedor
-      taxes: conImpuesto ? [{ code: impuesto.codigo, rate: dos(impuesto.tarifa) }] : [],
+      // Factus exige el impuesto en cada línea; quien no cobra impuesto (no responsable
+      // de IVA) va con IVA al 0 %, validado así en el sandbox.
+      taxes: [conImpuesto ? { code: impuesto.codigo, rate: dos(impuesto.tarifa) } : { code: '01', rate: '0.00' }],
     })),
   };
 }

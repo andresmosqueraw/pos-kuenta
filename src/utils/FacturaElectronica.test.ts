@@ -21,6 +21,22 @@ describe('factura electrónica', () => {
     expect(f.items[1]?.code_reference).toBe('I2');
     expect(f.payment_details[0]).toMatchObject({ payment_method_code: '10', amount: '37800.00' });
     expect(f.send_email).toBe(false);
+    expect(f.cash_rounding_amount).toBeUndefined();
+  });
+
+  it('manda como redondeo los centavos que se pierden al quitar el impuesto', () => {
+    const f = armarFactura({
+      referencia: 'V3',
+      cliente: { tipo: 'consumidor_final' },
+      items: [{ productoId: 1, nombre: 'Plato', cantidad: 2, precioUnitario: 19000 }, { productoId: 2, nombre: 'Icopor', cantidad: 1, precioUnitario: 1000 }],
+      impuesto: { codigo: '04', tarifa: 8 },
+      metodoPago: 'efectivo',
+      municipio: '11001',
+    });
+
+    // Validado así en el sandbox de Factus (SETP990050052): total 39.000 con redondeo de 0,01
+    expect(f.payment_details[0]?.amount).toBe('39000.00');
+    expect(f.cash_rounding_amount).toBe('0.01');
   });
 
   it('factura a una empresa con NIT y la envía por correo', () => {
@@ -34,7 +50,7 @@ describe('factura electrónica', () => {
     });
 
     expect(f.customer).toMatchObject({ legal_organization_code: '1', company: 'Empresa SAS', email: 'a@b.co' });
-    expect(f.items[0]).toMatchObject({ price: '16200.00', taxes: [] });
+    expect(f.items[0]).toMatchObject({ price: '16200.00', taxes: [{ code: '01', rate: '0.00' }] });
     expect(f.payment_details[0]?.payment_method_code).toBe('47');
     expect(f.send_email).toBe(true);
   });
