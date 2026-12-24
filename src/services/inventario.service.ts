@@ -62,9 +62,12 @@ export async function getInventario(restauranteId: number): Promise<ProductoInve
         stock: p.stock === null ? null : Number(p.stock),
         costo: p.costo_unitario === null ? null : Number(p.costo_unitario),
         disponible: p.disponible,
+        orden: cat ? (delLocal.get(cat.id) ?? 0) : Number.MAX_SAFE_INTEGER,
       };
     })
-    .sort((a, b) => (a.categoria ?? '~').localeCompare(b.categoria ?? '~') || a.nombre.localeCompare(b.nombre));
+    // Mismo orden de categorías que en el POS
+    .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))
+    .map(({ orden: _orden, ...p }) => p);
 }
 
 export async function getMovimientosInventario(restauranteId: number, limite = 30): Promise<MovimientoInventario[]> {
