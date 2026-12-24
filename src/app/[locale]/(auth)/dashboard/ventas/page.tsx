@@ -7,6 +7,7 @@ import { FacturaEmitida, FacturarVenta } from '@/components/FacturarVenta';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { factusConfigurado } from '@/libs/Factus';
 import { getFacturasDeVentas } from '@/services/factura-electronica.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getVentasDelDia } from '@/services/ventas.service';
@@ -67,7 +68,7 @@ function Pedido({ venta }: { venta: VentaDelDia }) {
   );
 }
 
-function ListaVentas({ ventas, facturas }: { ventas: VentaDelDia[]; facturas: Record<number, FacturaDeVenta> }) {
+function ListaVentas({ ventas, facturas, facturacion }: { ventas: VentaDelDia[]; facturas: Record<number, FacturaDeVenta>; facturacion: boolean }) {
   if (ventas.length === 0) {
     return <p className="text-sm text-muted-foreground">No hubo ventas este día.</p>;
   }
@@ -127,11 +128,13 @@ function ListaVentas({ ventas, facturas }: { ventas: VentaDelDia[]; facturas: Re
               )}
               {v.direccion && <span>{v.direccion}</span>}
             </div>
-            <div className="mt-3">
-              {facturas[v.id]
-                ? <FacturaEmitida factura={facturas[v.id]!} />
-                : <FacturarVenta ventaId={v.id} size="sm" />}
-            </div>
+            {(facturas[v.id] || facturacion) && (
+              <div className="mt-3">
+                {facturas[v.id]
+                  ? <FacturaEmitida factura={facturas[v.id]!} />
+                  : <FacturarVenta ventaId={v.id} size="sm" />}
+              </div>
+            )}
           </div>
         </details>
       ))}
@@ -296,7 +299,7 @@ export default async function VentasPage({
                       <CardDescription>Toca una venta para ver qué se vendió.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3">
-                      <ListaVentas ventas={ventasPagina} facturas={facturas} />
+                      <ListaVentas ventas={ventasPagina} facturas={facturas} facturacion={factusConfigurado(seleccionado.id)} />
                       {paginas > 1 && (
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span className="text-muted-foreground tabular-nums">

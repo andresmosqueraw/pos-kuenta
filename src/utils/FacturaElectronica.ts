@@ -35,6 +35,9 @@ export function validarCliente(c: ClienteFactura): string | null {
   if (!TIPOS_DOCUMENTO.some(t => t.codigo === c.documento)) {
     return 'Elige el tipo de documento.';
   }
+  if (!c.numero.trim()) {
+    return 'Escribe el número de documento.';
+  }
   if (!/^[\dA-Z]{3,20}$/i.test(c.numero.trim())) {
     return 'Escribe el número de documento sin puntos ni guiones.';
   }

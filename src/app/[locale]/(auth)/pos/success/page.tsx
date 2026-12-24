@@ -56,6 +56,21 @@ export default function SuccessPage() {
   );
   const restaurante = (useDatosPOS(restauranteId ? Number(restauranteId) : null)?.restaurante ?? null) as Restaurante | null;
   const [printError, setPrintError] = useState<PrintError>(null);
+  // El botón de factura electrónica solo aparece si el local la tiene conectada
+  const [facturacion, setFacturacion] = useState(false);
+  useEffect(() => {
+    if (!restauranteId) {
+      return;
+    }
+    let vigente = true;
+    fetch(`/api/factura/emitir?restauranteId=${restauranteId}`)
+      .then(r => r.json())
+      .then((d: { conectada?: boolean }) => vigente && setFacturacion(Boolean(d.conectada)))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [restauranteId]);
   const [printing, setPrinting] = useState(false);
   // Volver solo a las mesas: el cobro queda en Pagar → Confirmar. Tocar la pantalla lo detiene.
   const [segundos, setSegundos] = useState<number | null>(() => (ventaId ? SEGUNDOS_VOLVER : null));
@@ -284,7 +299,7 @@ export default function SuccessPage() {
           {printing ? 'Imprimiendo...' : 'Imprimir Recibo'}
         </Button>
 
-        {estadoPago === 'ok' && ventaConfirmada && (
+        {facturacion && estadoPago === 'ok' && ventaConfirmada && (
           <div className="mx-auto flex w-[80mm] justify-center [&>button]:w-full">
             <FacturarVenta ventaId={Number(ventaConfirmada)} alAbrir={() => setSegundos(null)} />
           </div>

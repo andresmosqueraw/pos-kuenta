@@ -138,7 +138,7 @@ export function FacturarVenta({
 
         {conDatos && (
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-[10rem_1fr] gap-2">
+            <div className="grid grid-cols-[12rem_1fr] gap-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Documento</Label>
                 <Select value={documento} onValueChange={v => setDocumento(v as TipoDocumento)}>
