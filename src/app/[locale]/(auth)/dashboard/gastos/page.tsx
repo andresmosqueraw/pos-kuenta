@@ -10,13 +10,15 @@ import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-sele
 import { diaTrabajo } from '@/utils/DiaTrabajo';
 import { formatearPesos } from '@/utils/Moneda';
 import { resolverPeriodo } from '@/utils/PeriodoGastos';
-import { AgregarGasto, EliminarGasto } from './AccionesGasto';
+import { AgregarGasto, EditarGasto, EliminarGasto } from './AccionesGasto';
 import { ImportarGastos } from './ImportarGastos';
 import { SelectorPeriodo } from './SelectorPeriodo';
 
 function nombreDia(dia: string) {
   return new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 }
+
+const DIAS_POR_PAGINA = 10;
 
 const ORIGEN: Record<GastoGuardado['origen'], string> = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano' };
 
@@ -35,9 +37,9 @@ function Dato({ titulo, valor, detalle }: { titulo: string; valor: string; detal
 export default async function GastosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ restauranteId?: string; mes?: string; periodo?: string; fecha?: string }>;
+  searchParams: Promise<{ restauranteId?: string; mes?: string; periodo?: string; fecha?: string; pagina?: string }>;
 }) {
-  const { restauranteId, ...params } = await searchParams;
+  const { restauranteId, pagina: paginaParam, ...params } = await searchParams;
   const { restaurantes, seleccionado } = await resolverLocalSeleccionado(restauranteId);
   if (!seleccionado) {
     return <SinAccesoLocal email={await getEmailActual()} />;
@@ -52,7 +54,10 @@ export default async function GastosPage({
     porDia.set(g.dia, [...(porDia.get(g.dia) ?? []), g]);
   }
   const cierrePorDia = new Map<string, CierreLibreta>(cierres.map(c => [c.dia, c]));
-  const diasOrdenados = [...new Set([...porDia.keys(), ...cierrePorDia.keys()])].sort().reverse();
+  const todosLosDias = [...new Set([...porDia.keys(), ...cierrePorDia.keys()])].sort().reverse();
+  const totalPaginas = Math.max(1, Math.ceil(todosLosDias.length / DIAS_POR_PAGINA));
+  const pagina = Math.min(totalPaginas, Math.max(1, Number.parseInt(paginaParam ?? '1', 10) || 1));
+  const diasOrdenados = todosLosDias.slice((pagina - 1) * DIAS_POR_PAGINA, pagina * DIAS_POR_PAGINA);
 
   const total = gastos.reduce((s, g) => s + g.monto, 0);
   const porConcepto = new Map<string, number>();
@@ -63,6 +68,7 @@ export default async function GastosPage({
   const top = [...porConcepto.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const ventasLibreta = cierres.reduce((s, c) => s + Number(c.venta_total ?? 0), 0);
   const query = (f: string) => `/dashboard/gastos?restauranteId=${seleccionado.id}&periodo=${rango.periodo}&fecha=${f}`;
+  const queryPagina = (n: number) => `${query(rango.fecha)}${n > 1 ? `&pagina=${n}` : ''}`;
   // En periodos largos los días se agrupan por mes
   const agruparPorMes = rango.periodo !== 'dia' && rango.periodo !== 'mes';
   const nombreMesDe = (dia: string) => new Date(`${dia.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', month: 'long', year: 'numeric' });
@@ -114,7 +120,10 @@ export default async function GastosPage({
           <Card>
             <CardHeader>
               <CardTitle>Gastos por día</CardTitle>
-              <CardDescription>Toca un día para ver el detalle.</CardDescription>
+              <CardDescription>
+                Toca un día para ver el detalle.
+                {totalPaginas > 1 && ` ${todosLosDias.length} días en ${totalPaginas} páginas.`}
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {diasOrdenados.length === 0 && (
@@ -150,7 +159,10 @@ export default async function GastosPage({
                                 </td>
                                 <td className="py-1 text-xs text-muted-foreground">{ORIGEN[g.origen]}</td>
                                 <td className="py-1 text-right tabular-nums">{formatearPesos(g.monto)}</td>
-                                <td className="w-8 py-1 text-right"><EliminarGasto id={g.id} concepto={g.concepto} /></td>
+                                <td className="w-16 py-1 text-right whitespace-nowrap">
+                                  <EditarGasto gasto={g} hoy={hoy} />
+                                  <EliminarGasto id={g.id} concepto={g.concepto} />
+                                </td>
                               </tr>
                             ))}
                           </tbody>
@@ -209,6 +221,45 @@ export default async function GastosPage({
                   </div>
                 );
               })}
+              {totalPaginas > 1 && (
+                <nav aria-label="Páginas de días" className="mt-2 flex flex-wrap items-center justify-center gap-1">
+                  <Button asChild variant="outline" size="sm" disabled={pagina === 1}>
+                    {pagina > 1
+                      ? (
+                          <Link href={queryPagina(pagina - 1)} scroll={false}>
+                            <ChevronLeft className="size-4" />
+                            Anterior
+                          </Link>
+                        )
+                      : (
+                          <span>
+                            <ChevronLeft className="size-4" />
+                            Anterior
+                          </span>
+                        )}
+                  </Button>
+                  {Array.from({ length: totalPaginas }, (_, i) => i + 1).map(n => (
+                    <Button key={n} asChild variant={n === pagina ? 'default' : 'ghost'} size="sm" className="min-w-8 px-2 tabular-nums">
+                      <Link href={queryPagina(n)} scroll={false} aria-current={n === pagina ? 'page' : undefined}>{n}</Link>
+                    </Button>
+                  ))}
+                  <Button asChild variant="outline" size="sm" disabled={pagina === totalPaginas}>
+                    {pagina < totalPaginas
+                      ? (
+                          <Link href={queryPagina(pagina + 1)} scroll={false}>
+                            Siguiente
+                            <ChevronRight className="size-4" />
+                          </Link>
+                        )
+                      : (
+                          <span>
+                            Siguiente
+                            <ChevronRight className="size-4" />
+                          </span>
+                        )}
+                  </Button>
+                </nav>
+              )}
             </CardContent>
           </Card>
 

@@ -91,3 +91,30 @@ export async function eliminarGastoAction(id: number): Promise<{ error?: string 
   revalidar();
   return {};
 }
+
+export async function editarGastoAction(
+  id: number,
+  gasto: { dia: string; concepto: string; monto: number; cantidad: number | null; proveedor?: string },
+): Promise<{ error?: string }> {
+  if (!fechaValida(gasto.dia) || !gasto.concepto.trim() || !Number.isFinite(gasto.monto) || gasto.monto < 0) {
+    return { error: 'Escribe la fecha, qué se pagó y el valor.' };
+  }
+  if (gasto.cantidad != null && (!Number.isFinite(gasto.cantidad) || gasto.cantidad <= 0)) {
+    return { error: 'La cantidad debe ser mayor que cero.' };
+  }
+  const supabase = await createClient();
+  // RLS solo deja editar gastos de locales del usuario
+  const { error, count } = await supabase.from('gasto').update({
+    dia: gasto.dia,
+    concepto: gasto.concepto.trim(),
+    monto: Math.round(gasto.monto),
+    cantidad: gasto.cantidad,
+    proveedor: gasto.proveedor?.trim() || null,
+  }, { count: 'exact' }).eq('id', id);
+  if (error || !count) {
+    console.error('❌ [editarGastoAction]', error);
+    return { error: 'No se pudo guardar el cambio.' };
+  }
+  revalidar();
+  return {};
+}

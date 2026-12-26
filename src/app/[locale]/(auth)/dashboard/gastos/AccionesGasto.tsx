@@ -1,12 +1,12 @@
 'use client';
 
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { agregarGastoAction, eliminarGastoAction } from './actions';
+import { agregarGastoAction, editarGastoAction, eliminarGastoAction } from './actions';
 
 export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: number; diaInicial: string }) {
   const [abierto, setAbierto] = useState(false);
@@ -148,5 +148,112 @@ export function EliminarGasto({ id, concepto }: { id: number; concepto: string }
     <Button variant="ghost" size="icon" className="size-7" aria-label={`Eliminar ${concepto}`} onClick={() => setConfirmar(true)}>
       <Trash2 className="size-3.5" />
     </Button>
+  );
+}
+
+type GastoEditable = { id: number; dia: string; concepto: string; monto: number; cantidad: number | null; proveedor: string | null };
+
+export function EditarGasto({ gasto, hoy }: { gasto: GastoEditable; hoy: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const [dia, setDia] = useState(gasto.dia);
+  const [concepto, setConcepto] = useState(gasto.concepto);
+  const [monto, setMonto] = useState(String(gasto.monto));
+  const [cantidad, setCantidad] = useState(gasto.cantidad == null ? '' : String(gasto.cantidad));
+  const [proveedor, setProveedor] = useState(gasto.proveedor ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [pendiente, startTransition] = useTransition();
+
+  const reiniciar = () => {
+    setDia(gasto.dia);
+    setConcepto(gasto.concepto);
+    setMonto(String(gasto.monto));
+    setCantidad(gasto.cantidad == null ? '' : String(gasto.cantidad));
+    setProveedor(gasto.proveedor ?? '');
+    setError(null);
+  };
+
+  const guardar = () => {
+    const cant = cantidad.trim() === '' ? null : Number(cantidad.replace(',', '.'));
+    startTransition(async () => {
+      const r = await editarGastoAction(gasto.id, { dia, concepto, monto: Number(monto || 0), cantidad: cant, proveedor });
+      if (r.error) {
+        setError(r.error);
+        return;
+      }
+      setAbierto(false);
+    });
+  };
+
+  return (
+    <Dialog
+      open={abierto}
+      onOpenChange={(v) => {
+        setAbierto(v);
+        if (v) {
+          reiniciar();
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" className="size-7" aria-label={`Editar ${gasto.concepto}`}>
+          <Pencil className="size-3.5" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Editar gasto</DialogTitle>
+          <DialogDescription>Corrige lo que quedó mal leído o anotado.</DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            guardar();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="grid gap-1.5">
+            <Label htmlFor={`editar-concepto-${gasto.id}`}>Qué se pagó</Label>
+            <Input id={`editar-concepto-${gasto.id}`} value={concepto} onChange={e => setConcepto(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-[1fr_5rem] gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`editar-valor-${gasto.id}`}>Valor</Label>
+              <Input
+                id={`editar-valor-${gasto.id}`}
+                inputMode="numeric"
+                value={monto ? `$ ${Number(monto).toLocaleString('es-CO')}` : ''}
+                onChange={e => setMonto(e.target.value.replace(/\D/g, ''))}
+                placeholder="$ 0"
+                className="text-right text-lg tabular-nums"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`editar-cantidad-${gasto.id}`}>Cantidad</Label>
+              <Input id={`editar-cantidad-${gasto.id}`} inputMode="decimal" value={cantidad} onChange={e => setCantidad(e.target.value)} placeholder="—" className="text-right tabular-nums" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`editar-fecha-${gasto.id}`}>Fecha</Label>
+              <Input id={`editar-fecha-${gasto.id}`} type="date" value={dia} max={hoy} onChange={e => setDia(e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`editar-proveedor-${gasto.id}`}>Proveedor</Label>
+              <Input id={`editar-proveedor-${gasto.id}`} value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="(opcional)" />
+            </div>
+          </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button type="button" variant="outline" disabled={pendiente} onClick={() => setAbierto(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={pendiente} className="gap-1">
+              {pendiente && <Loader2 className="size-4 animate-spin" />}
+              Guardar cambios
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
