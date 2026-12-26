@@ -39,6 +39,8 @@ type Paso = 'elegir' | 'leyendo' | 'revisar' | 'guardando' | 'listo';
 
 const POR_LOTE = 60;
 const REINTENTOS = 6;
+/** Páginas que se leen al mismo tiempo (cada una tarda casi un minuto) */
+const A_LA_VEZ = 3;
 
 let siguienteId = 1;
 const nuevoId = () => siguienteId++;
@@ -192,67 +194,92 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
     let ultimaFecha: string | null = null;
     let hecho = 0;
     let gastosLeidos = 0;
+    // Se leen varias páginas a la vez; los resultados se agregan en el orden de las páginas
+    const listas = new Map<number, { pagina: PaginaImagen; leida: PaginaLeida | null }>();
+    let proxima = desde;
+    let libres = A_LA_VEZ;
+    const esperando: (() => void)[] = [];
+    const enVuelo: Promise<void>[] = [];
+    const agregar = (pagina: PaginaImagen, leida: PaginaLeida | null) => {
+      hecho++;
+      gastosLeidos += leida?.dias.reduce((n, d) => n + d.gastos.length, 0) ?? 0;
+      setProgreso(p => ({ ...p, hecho, estado: '' }));
+      setVivo({ inicio: Date.now(), modelo: null, pensando: null, gastos: [], gastosAntes: gastosLeidos });
+      if (!leida) {
+        return;
+      }
+      if (leida.tipo === 'otro' || leida.dias.length === 0) {
+        setAvisos(a => [...a, `La página ${pagina.numero} no parece una libreta de gastos ni una factura.`]);
+        return;
+      }
+      const tipo = leida.tipo;
+      const nuevos: DiaEditable[] = leida.dias.map(d => ({
+        clave: nuevoId(),
+        tipo,
+        pagina: pagina.numero,
+        urlPagina: pagina.url,
+        leidoCon: leida.leidoCon ?? '',
+        incluir: true,
+        fecha: fechaValida(d.fecha) ? d.fecha : '',
+        fechaTexto: d.fecha_texto,
+        proveedor: leida.proveedor ?? '',
+        totalFactura: leida.total_factura,
+        gastos: d.gastos.map(g => ({ id: nuevoId(), ...g })),
+        cierre: tipo === 'libreta' ? d.cierre : null,
+        personal: d.personal,
+      }));
+      for (const d of nuevos) {
+        if (d.fecha) {
+          ultimaFecha = d.fecha;
+        }
+      }
+      // Un día que sigue en la página siguiente se junta con el anterior
+      setDias((prev) => {
+        const lista = [...prev];
+        for (const d of nuevos) {
+          const ultimo = lista.at(-1);
+          if (ultimo && d.tipo === 'libreta' && ultimo.tipo === 'libreta' && d.fecha && ultimo.fecha === d.fecha) {
+            lista[lista.length - 1] = {
+              ...ultimo,
+              gastos: [...ultimo.gastos, ...d.gastos],
+              cierre: ultimo.cierre && d.cierre
+                ? Object.fromEntries(CAMPOS_CIERRE.map(({ clave }) => [clave, d.cierre![clave] ?? ultimo.cierre![clave]])) as CierreLeido
+                : (d.cierre ?? ultimo.cierre),
+              personal: [...ultimo.personal, ...d.personal],
+            };
+          } else {
+            lista.push(d);
+          }
+        }
+        return lista;
+      });
+    };
     try {
       for await (const pagina of paginasDe(archivo, desde, hasta)) {
+        // Un solo productor: al soltarse un cupo queda al menos uno libre
+        if (libres === 0) {
+          await new Promise<void>(r => esperando.push(r));
+        }
         if (detener.current) {
           URL.revokeObjectURL(pagina.url);
           break;
         }
+        libres--;
         setPaginaActual(pagina.numero);
-        const leida = await leerPagina(pagina, ultimaFecha);
-        hecho++;
-        gastosLeidos += leida?.dias.reduce((n, d) => n + d.gastos.length, 0) ?? 0;
-        setProgreso(p => ({ ...p, hecho, estado: '' }));
-        setVivo({ inicio: Date.now(), modelo: null, pensando: null, gastos: [], gastosAntes: gastosLeidos });
-        if (!leida) {
-          continue;
-        }
-        if (leida.tipo === 'otro' || leida.dias.length === 0) {
-          setAvisos(a => [...a, `La página ${pagina.numero} no parece una libreta de gastos ni una factura.`]);
-          continue;
-        }
-        const tipo = leida.tipo;
-        const nuevos: DiaEditable[] = leida.dias.map(d => ({
-          clave: nuevoId(),
-          tipo,
-          pagina: pagina.numero,
-          urlPagina: pagina.url,
-          leidoCon: leida.leidoCon ?? '',
-          incluir: true,
-          fecha: fechaValida(d.fecha) ? d.fecha : '',
-          fechaTexto: d.fecha_texto,
-          proveedor: leida.proveedor ?? '',
-          totalFactura: leida.total_factura,
-          gastos: d.gastos.map(g => ({ id: nuevoId(), ...g })),
-          cierre: tipo === 'libreta' ? d.cierre : null,
-          personal: d.personal,
+        enVuelo.push(leerPagina(pagina, ultimaFecha).then((leida) => {
+          listas.set(pagina.numero, { pagina, leida });
+          while (listas.has(proxima)) {
+            const r = listas.get(proxima)!;
+            listas.delete(proxima);
+            proxima++;
+            agregar(r.pagina, r.leida);
+          }
+        }).finally(() => {
+          libres++;
+          esperando.shift()?.();
         }));
-        for (const d of nuevos) {
-          if (d.fecha) {
-            ultimaFecha = d.fecha;
-          }
-        }
-        // Un día que sigue en la página siguiente se junta con el anterior
-        setDias((prev) => {
-          const lista = [...prev];
-          for (const d of nuevos) {
-            const ultimo = lista.at(-1);
-            if (ultimo && d.tipo === 'libreta' && ultimo.tipo === 'libreta' && d.fecha && ultimo.fecha === d.fecha) {
-              lista[lista.length - 1] = {
-                ...ultimo,
-                gastos: [...ultimo.gastos, ...d.gastos],
-                cierre: ultimo.cierre && d.cierre
-                  ? Object.fromEntries(CAMPOS_CIERRE.map(({ clave }) => [clave, d.cierre![clave] ?? ultimo.cierre![clave]])) as CierreLeido
-                  : (d.cierre ?? ultimo.cierre),
-                personal: [...ultimo.personal, ...d.personal],
-              };
-            } else {
-              lista.push(d);
-            }
-          }
-          return lista;
-        });
       }
+      await Promise.all(enVuelo);
       setProgreso(p => ({ ...p, estado: detener.current ? 'Detenido.' : 'Listo.' }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo leer el documento.');
