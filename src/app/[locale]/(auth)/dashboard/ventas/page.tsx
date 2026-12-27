@@ -1,6 +1,6 @@
-import type { FacturaDeVenta } from '@/services/factura-electronica.service';
+import type { FacturaDeVenta, NotaCreditoDeVenta } from '@/services/factura-electronica.service';
 import type { VentaDelDia, VentasDelDia } from '@/services/ventas.service';
-import { ChevronLeft, ChevronRight, Download, MapPin, Table } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Download, ExternalLink, MapPin, Table } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
 import { FacturaEmitida, FacturarVenta } from '@/components/FacturarVenta';
@@ -8,12 +8,13 @@ import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { factusConfigurado } from '@/libs/Factus';
-import { getFacturasDeVentas } from '@/services/factura-electronica.service';
+import { getFacturasDeVentas, getNotasDeVentas, getPendientesFacturaGlobal } from '@/services/factura-electronica.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getVentasDelDia } from '@/services/ventas.service';
 import { diaTrabajo, esDiaValido, sumarDias } from '@/utils/DiaTrabajo';
 import { nombreMetodoPago } from '@/utils/MetodoPago';
 import { formatearPesos } from '@/utils/Moneda';
+import { AnularVenta, FacturaGlobal } from './AccionesVenta';
 import { SelectorDia } from './SelectorDia';
 
 const POR_PAGINA = 25;
@@ -56,6 +57,7 @@ function Pedido({ venta }: { venta: VentaDelDia }) {
         Mesa
         {' '}
         {venta.mesa ?? '—'}
+        {venta.zona && <span className="text-muted-foreground">{` · ${venta.zona}`}</span>}
       </span>
     );
   }
@@ -68,7 +70,13 @@ function Pedido({ venta }: { venta: VentaDelDia }) {
   );
 }
 
-function ListaVentas({ ventas, facturas, facturacion }: { ventas: VentaDelDia[]; facturas: Record<number, FacturaDeVenta>; facturacion: boolean }) {
+function ListaVentas({ restauranteId, ventas, facturas, notas, facturacion }: {
+  restauranteId: number;
+  ventas: VentaDelDia[];
+  facturas: Record<number, FacturaDeVenta>;
+  notas: Record<number, NotaCreditoDeVenta>;
+  facturacion: boolean;
+}) {
   if (ventas.length === 0) {
     return <p className="text-sm text-muted-foreground">No hubo ventas este día.</p>;
   }
@@ -79,7 +87,10 @@ function ListaVentas({ ventas, facturas, facturacion }: { ventas: VentaDelDia[];
           <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50">
             <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
             <span className="w-20 shrink-0 text-muted-foreground tabular-nums">{hora(v.momento)}</span>
-            <span className="min-w-0 flex-1 truncate"><Pedido venta={v} /></span>
+            <span className={`min-w-0 flex-1 truncate ${v.anulada_en ? 'text-muted-foreground line-through' : ''}`}><Pedido venta={v} /></span>
+            {v.anulada_en && (
+              <span className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Anulada</span>
+            )}
             {facturas[v.id] && (
               <span className="hidden shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 sm:inline dark:text-emerald-400">
                 {facturas[v.id]!.numero}
@@ -88,7 +99,7 @@ function ListaVentas({ ventas, facturas, facturacion }: { ventas: VentaDelDia[];
             <span className="hidden shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground sm:inline">
               {nombreMetodoPago(v.metodo_pago)}
             </span>
-            <span className="w-28 shrink-0 text-right font-medium tabular-nums">{formatearPesos(v.total)}</span>
+            <span className={`w-28 shrink-0 text-right font-medium tabular-nums ${v.anulada_en ? 'text-muted-foreground line-through' : ''}`}>{formatearPesos(v.total)}</span>
           </summary>
           <div className="bg-muted/30 px-10 py-3 text-sm">
             <table className="w-full">
@@ -128,13 +139,30 @@ function ListaVentas({ ventas, facturas, facturacion }: { ventas: VentaDelDia[];
               )}
               {v.direccion && <span>{v.direccion}</span>}
             </div>
-            {(facturas[v.id] || facturacion) && (
-              <div className="mt-3">
-                {facturas[v.id]
-                  ? <FacturaEmitida factura={facturas[v.id]!} />
-                  : <FacturarVenta ventaId={v.id} size="sm" />}
-              </div>
+            {v.anulada_en && (
+              <p className="mt-2 text-xs text-destructive">
+                {`Anulada el ${new Date(v.anulada_en).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' })}`}
+                {v.anulada_por && ` por ${v.anulada_por}`}
+                {v.motivo_anulacion && ` · ${v.motivo_anulacion}`}
+              </p>
             )}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {facturas[v.id]
+                ? <FacturaEmitida factura={facturas[v.id]!} />
+                : facturacion && !v.anulada_en && <FacturarVenta ventaId={v.id} restauranteId={restauranteId} size="sm" />}
+              {notas[v.id] && (
+                <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                  {`Nota crédito ${notas[v.id]!.numero ?? ''}`}
+                  {notas[v.id]!.url_publica && (
+                    <a href={notas[v.id]!.url_publica!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-4">
+                      Ver
+                      <ExternalLink className="size-3" />
+                    </a>
+                  )}
+                </span>
+              )}
+              {!v.anulada_en && <AnularVenta ventaId={v.id} total={Number(v.total)} facturada={Boolean(facturas[v.id])} />}
+            </div>
           </div>
         </details>
       ))}
@@ -191,7 +219,13 @@ export default async function VentasPage({
   const pagina = Math.min(paginas, Math.max(1, Math.floor(Number(paginaParam)) || 1));
   const desde = (pagina - 1) * POR_PAGINA;
   const ventasPagina = datos?.ventas.slice(desde, desde + POR_PAGINA) ?? [];
-  const facturas = await getFacturasDeVentas(ventasPagina.map(v => v.id));
+  const facturacion = factusConfigurado(seleccionado.id);
+  const idsPagina = ventasPagina.map(v => v.id);
+  const [facturas, notas, pendientesGlobal] = await Promise.all([
+    getFacturasDeVentas(idsPagina),
+    getNotasDeVentas(idsPagina),
+    facturacion ? getPendientesFacturaGlobal(seleccionado.id, dia) : Promise.resolve(null),
+  ]);
 
   const resumen = datos?.resumen;
   const promedio = resumen && resumen.num_ventas > 0 ? resumen.total / resumen.num_ventas : 0;
@@ -238,6 +272,21 @@ export default async function VentasPage({
                 <Link href={enlace(hoy)}>Hoy</Link>
               </Button>
             )}
+            {facturacion && pendientesGlobal && (
+              <FacturaGlobal
+                key={`${dia}-${pendientesGlobal.ventas.length}`}
+                restauranteId={seleccionado.id}
+                dia={dia}
+                ventas={pendientesGlobal.ventas.length}
+                total={Number(pendientesGlobal.total)}
+              />
+            )}
+            <Button asChild variant="outline" className="gap-2">
+              <Link href={`/dashboard/reportes?restauranteId=${seleccionado.id}&anio=${dia.slice(0, 4)}`}>
+                <BarChart3 className="size-4" />
+                Reporte por mes
+              </Link>
+            </Button>
             <Button asChild className="gap-2">
               <a href={`/api/ventas/exportar?restauranteId=${seleccionado.id}&dia=${dia}`} download>
                 <Download className="size-4" />
@@ -261,6 +310,9 @@ export default async function VentasPage({
                         Promedio por venta
                         {' '}
                         {formatearPesos(promedio)}
+                        {resumen?.anuladas?.num
+                          ? <span className="block text-destructive">{`${resumen.anuladas.num} anulada${resumen.anuladas.num === 1 ? '' : 's'} (${formatearPesos(resumen.anuladas.total)}) no suman`}</span>
+                          : null}
                       </>
                     )}
                   />
@@ -299,7 +351,7 @@ export default async function VentasPage({
                       <CardDescription>Toca una venta para ver qué se vendió.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3">
-                      <ListaVentas ventas={ventasPagina} facturas={facturas} facturacion={factusConfigurado(seleccionado.id)} />
+                      <ListaVentas restauranteId={seleccionado.id} ventas={ventasPagina} facturas={facturas} notas={notas} facturacion={facturacion} />
                       {paginas > 1 && (
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span className="text-muted-foreground tabular-nums">

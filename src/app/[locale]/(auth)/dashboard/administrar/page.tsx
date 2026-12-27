@@ -17,6 +17,7 @@ import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
 import {
   ActivarSuscripcionForm,
   AgregarMesasForm,
+  AsignarZonaForm,
   CategoriaForm,
   DatosLocalForm,
   EliminarMesaButton,
@@ -27,7 +28,7 @@ import {
 async function getDatosLocal(restauranteId: number) {
   const supabase = await createClient();
   const [mesas, menu] = await Promise.all([
-    supabase.from('mesa').select('id, numero_mesa, estado').eq('restaurante_id', restauranteId).order('numero_mesa'),
+    supabase.from('mesa').select('id, numero_mesa, estado, zona').eq('restaurante_id', restauranteId).order('numero_mesa'),
     getMenuAdmin(restauranteId),
   ]);
   return { mesas: mesas.data ?? [], ...menu };
@@ -97,6 +98,15 @@ function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
     : <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">Conectada con la DIAN a través de Factus.</p>;
 }
 
+/** Mesas agrupadas por zona (las sin zona al final). */
+function zonasDeMesas<T extends { zona: string | null }>(mesas: T[]): [string | null, T[]][] {
+  const grupos = new Map<string | null, T[]>();
+  for (const m of mesas) {
+    grupos.set(m.zona, [...(grupos.get(m.zona) ?? []), m]);
+  }
+  return [...grupos.entries()].sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
+}
+
 export default async function AdministrarPage({
   searchParams,
 }: {
@@ -145,6 +155,7 @@ export default async function AdministrarPage({
     getEmailActual(),
   ]);
   const categoriasSelect = categorias.map(c => ({ id: c.id, nombre: c.nombre }));
+  const zonas = [...new Set(mesas.map(m => m.zona).filter((z): z is string => Boolean(z)))].sort();
 
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="administrar">
@@ -214,17 +225,23 @@ export default async function AdministrarPage({
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-2">
-              {mesas.map(m => (
-                <div key={m.id} className="flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm">
-                  Mesa
-                  {' '}
-                  {m.numero_mesa}
-                  <EliminarMesaButton mesaId={m.id} numero={m.numero_mesa} />
+            {zonasDeMesas(mesas).map(([zona, lista]) => (
+              <div key={zona ?? ''} className="flex flex-col gap-2">
+                {zonas.length > 0 && <p className="text-sm font-medium">{zona ?? 'Sin zona'}</p>}
+                <div className="flex flex-wrap gap-2">
+                  {lista.map(m => (
+                    <div key={m.id} className="flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm">
+                      Mesa
+                      {' '}
+                      {m.numero_mesa}
+                      <EliminarMesaButton mesaId={m.id} numero={m.numero_mesa} />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <AgregarMesasForm restauranteId={seleccionado.id} />
+              </div>
+            ))}
+            <AgregarMesasForm restauranteId={seleccionado.id} zonas={zonas} />
+            {mesas.length > 0 && <AsignarZonaForm restauranteId={seleccionado.id} />}
           </CardContent>
         </Card>
 

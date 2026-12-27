@@ -4,6 +4,7 @@
 //   FACTUS_CLIENT_ID, FACTUS_CLIENT_SECRET, FACTUS_USUARIO, FACTUS_CLAVE
 //   o con el id del local al final para un local con su propio NIT: FACTUS_USUARIO_4, FACTUS_CLAVE_4, …
 //   FACTUS_RANGO_<id> (opcional): rango de numeración a usar si la cuenta tiene varios activos
+//   FACTUS_RANGO_NC_<id> (opcional): lo mismo para las notas crédito
 
 const SANDBOX = 'https://api-sandbox.factus.com.co';
 
@@ -32,8 +33,8 @@ export function factusEsPrueba(): boolean {
   return !process.env.FACTUS_URL || process.env.FACTUS_URL.includes('sandbox');
 }
 
-export function rangoFactus(restauranteId: number): number | null {
-  const r = Number(env('RANGO', restauranteId));
+export function rangoFactus(restauranteId: number, documento: 'factura' | 'nota_credito' = 'factura'): number | null {
+  const r = Number(env(documento === 'factura' ? 'RANGO' : 'RANGO_NC', restauranteId));
   return Number.isInteger(r) && r > 0 ? r : null;
 }
 
@@ -71,6 +72,7 @@ type RespuestaFactus = {
     errors?: unknown;
     number?: string;
     cufe?: string | null;
+    cude?: string | null;
     links?: { public_url?: string | null; qr?: string | null };
     totals?: { total?: string | number | null };
   };
@@ -90,15 +92,15 @@ function mensajeError(data: RespuestaFactus, status: number): string {
   return partes.join(' · ').slice(0, 500) || `Factus respondió ${status}`;
 }
 
-export async function emitirFacturaFactus(restauranteId: number, factura: unknown): Promise<FacturaEmitida> {
+async function validarEnFactus(restauranteId: number, ruta: string, documento: unknown): Promise<FacturaEmitida> {
   const c = credenciales(restauranteId);
   if (!c) {
     throw new Error('La facturación electrónica de este local todavía no está conectada.');
   }
-  const r = await fetch(`${c.url}/v2/bills/validate`, {
+  const r = await fetch(`${c.url}${ruta}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': `Bearer ${await token(c)}` },
-    body: JSON.stringify(factura),
+    body: JSON.stringify(documento),
   });
   const data: RespuestaFactus = await r.json().catch(() => ({}));
   const d = data.data;
@@ -107,9 +109,18 @@ export async function emitirFacturaFactus(restauranteId: number, factura: unknow
   }
   return {
     numero: String(d.number),
-    cufe: d.cufe ?? null,
+    cufe: d.cufe ?? d.cude ?? null,
     urlPublica: d.links?.public_url ?? null,
     qr: d.links?.qr ?? null,
     total: d.totals?.total != null ? Number(d.totals.total) : null,
   };
+}
+
+export async function emitirFacturaFactus(restauranteId: number, factura: unknown): Promise<FacturaEmitida> {
+  return validarEnFactus(restauranteId, '/v2/bills/validate', factura);
+}
+
+/** Nota crédito; en `cufe` viene el CUDE de la nota. */
+export async function emitirNotaCreditoFactus(restauranteId: number, nota: unknown): Promise<FacturaEmitida> {
+  return validarEnFactus(restauranteId, '/v2/credit-notes/validate', nota);
 }

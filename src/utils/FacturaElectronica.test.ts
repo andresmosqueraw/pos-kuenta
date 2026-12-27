@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarFactura, precioSinImpuesto, validarCliente } from './FacturaElectronica';
+import { armarFactura, armarNotaCredito, precioSinImpuesto, validarCliente } from './FacturaElectronica';
 
 const items = [
   { productoId: 7, nombre: 'Almuerzo', cantidad: 2, precioUnitario: 16200 },
@@ -53,6 +53,46 @@ describe('factura electrónica', () => {
     expect(f.items[0]).toMatchObject({ price: '16200.00', taxes: [{ code: '01', rate: '0.00' }] });
     expect(f.payment_details[0]?.payment_method_code).toBe('47');
     expect(f.send_email).toBe(true);
+  });
+
+  it('factura global con pagos en efectivo y por transferencia', () => {
+    const f = armarFactura({
+      referencia: 'G1',
+      cliente: { tipo: 'consumidor_final' },
+      items: [{ productoId: 1, nombre: 'Arepa', cantidad: 2, precioUnitario: 19000 }, { productoId: 2, nombre: 'Gaseosa', cantidad: 1, precioUnitario: 4500 }],
+      impuesto: { codigo: '04', tarifa: 8 },
+      metodoPago: 'efectivo',
+      pagos: [{ metodo: 'efectivo', monto: 30000 }, { metodo: 'nequi', monto: 8000 }, { metodo: 'daviplata', monto: 4500 }],
+      municipio: '76001',
+      observacion: 'Ventas del día',
+    });
+
+    // Validado así en el sandbox de Factus (SETP990050350): un pago por cada medio
+    expect(f.payment_details).toEqual([
+      { payment_form: '1', payment_method_code: '10', amount: '30000.00' },
+      { payment_form: '1', payment_method_code: '47', amount: '12500.00' },
+    ]);
+    expect(f.observation).toBe('Ventas del día');
+  });
+
+  it('nota crédito por el total que calcula la DIAN, sin redondeo', () => {
+    const n = armarNotaCredito({
+      referencia: 'NC1',
+      numeroFactura: 'SETP990050350',
+      concepto: '2',
+      cliente: { tipo: 'consumidor_final' },
+      items: [{ productoId: 1, nombre: 'Arepa', cantidad: 2, precioUnitario: 19000 }],
+      impuesto: { codigo: '04', tarifa: 8 },
+      metodoPago: 'efectivo',
+      municipio: '76001',
+      motivo: 'Venta #5 anulada: error al cobrar',
+    });
+
+    // Validado en el sandbox (NC3203): Factus pide 37.999,99 para 2 × 19.000 con INC 8 %
+    expect(n).toMatchObject({ correction_concept_code: '2', customization_id: '20', bill_number: 'SETP990050350' });
+    expect(n.payment_details[0]?.amount).toBe('37999.99');
+    expect(n.items[0]).toMatchObject({ price: '17592.59', note: '', taxes: [{ code: '04', rate: '8.00' }] });
+    expect('cash_rounding_amount' in n).toBe(false);
   });
 
   it('valida los datos del cliente', () => {

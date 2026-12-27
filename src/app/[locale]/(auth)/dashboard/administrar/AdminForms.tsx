@@ -12,6 +12,7 @@ import {
   activarSuscripcionAction,
   actualizarLocalAction,
   agregarMesasAction,
+  asignarZonaAction,
   eliminarMesaAction,
   eliminarProductoAction,
   guardarCategoriaAction,
@@ -70,7 +71,9 @@ export function DatosLocalForm({ restaurante }: { restaurante: { id: number; nom
   );
 }
 
-export function AgregarMesasForm({ restauranteId }: { restauranteId: number }) {
+const SIN_ZONAS: string[] = [];
+
+export function AgregarMesasForm({ restauranteId, zonas = SIN_ZONAS }: { restauranteId: number; zonas?: string[] }) {
   const [state, action, pending] = useActionState(agregarMesasAction, inicial);
   return (
     <form action={action} className="flex flex-wrap items-end gap-2">
@@ -79,7 +82,41 @@ export function AgregarMesasForm({ restauranteId }: { restauranteId: number }) {
         <Label htmlFor="cantidadMesas">Agregar mesas</Label>
         <Input id="cantidadMesas" name="cantidad" type="number" min={1} max={50} defaultValue={1} className="w-24" />
       </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="zonaNuevas">
+          Zona
+          {' '}
+          <span className="font-normal text-muted-foreground">(opcional)</span>
+        </Label>
+        <Input id="zonaNuevas" name="zona" list="zonas-local" maxLength={40} placeholder="Ej. Salón, Terraza" className="w-44" />
+      </div>
+      <datalist id="zonas-local">
+        {zonas.map(z => <option key={z} value={z} />)}
+      </datalist>
       <Button type="submit" disabled={pending}>{pending ? 'Agregando…' : 'Agregar'}</Button>
+      <div className="basis-full"><Mensaje state={state} /></div>
+    </form>
+  );
+}
+
+export function AsignarZonaForm({ restauranteId }: { restauranteId: number }) {
+  const [state, action, pending] = useActionState(asignarZonaAction, inicial);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="restauranteId" value={restauranteId} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="zonaDesde">De la mesa</Label>
+        <Input id="zonaDesde" name="desde" type="number" min={1} className="w-20" required />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="zonaHasta">a la</Label>
+        <Input id="zonaHasta" name="hasta" type="number" min={1} className="w-20" required />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="zonaNombre">Zona</Label>
+        <Input id="zonaNombre" name="zona" list="zonas-local" maxLength={40} placeholder="Vacío = sin zona" className="w-44" />
+      </div>
+      <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Poner en la zona'}</Button>
       <div className="basis-full"><Mensaje state={state} /></div>
     </form>
   );

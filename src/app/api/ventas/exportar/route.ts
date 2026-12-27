@@ -53,21 +53,28 @@ export async function GET(request: NextRequest) {
     { header: 'Recibido', key: 'recibido', width: 13, style: { numFmt: FORMATO_PESOS } },
     { header: 'Cambio', key: 'cambio', width: 12, style: { numFmt: FORMATO_PESOS } },
     { header: 'Productos', key: 'productos', width: 60 },
+    { header: 'Anulada', key: 'anulada', width: 40 },
   ];
-  // De la más antigua a la más reciente, como se lleva un libro de ventas
-  const ordenadas = [...datos.ventas].reverse();
-  for (const v of ordenadas) {
-    ventas.addRow({
+  // De la más antigua a la más reciente, como se lleva un libro de ventas.
+  // Las anuladas quedan en la lista (sin sumar al total) para que se vean.
+  const todas = [...datos.ventas].reverse();
+  const ordenadas = todas.filter(v => !v.anulada_en);
+  for (const v of todas) {
+    const fila = ventas.addRow({
       id: v.id,
       momento: horaColombia(v.momento),
-      pedido: v.tipo === 'MESA' ? `Mesa ${v.mesa ?? ''}`.trim() : 'Domicilio',
+      pedido: v.tipo === 'MESA' ? `Mesa ${v.mesa ?? ''}${v.zona ? ` · ${v.zona}` : ''}`.trim() : 'Domicilio',
       cliente: v.cliente ?? '',
       metodo: nombreMetodoPago(v.metodo_pago),
       total: Number(v.total),
       recibido: Number(v.dinero_recibido ?? v.total),
       cambio: Number(v.cambio_dado ?? 0),
       productos: v.items.map(i => `${i.cantidad} × ${i.nombre}`).join(', '),
+      anulada: v.anulada_en ? `Anulada: ${v.motivo_anulacion ?? ''} (${v.anulada_por ?? ''})` : '',
     });
+    if (v.anulada_en) {
+      fila.font = { color: { argb: 'FF9CA3AF' }, strike: true };
+    }
   }
   const filaTotal = ventas.addRow({ metodo: 'TOTAL', total: Number(datos.resumen.total) });
   filaTotal.font = { bold: true };
@@ -90,7 +97,7 @@ export async function GET(request: NextRequest) {
       detalle.addRow({
         id: v.id,
         momento: horaColombia(v.momento),
-        pedido: v.tipo === 'MESA' ? `Mesa ${v.mesa ?? ''}`.trim() : 'Domicilio',
+        pedido: v.tipo === 'MESA' ? `Mesa ${v.mesa ?? ''}${v.zona ? ` · ${v.zona}` : ''}`.trim() : 'Domicilio',
         metodo: nombreMetodoPago(v.metodo_pago),
         producto: i.nombre,
         cantidad: Number(i.cantidad),
@@ -116,6 +123,9 @@ export async function GET(request: NextRequest) {
   }
   for (const [tipo, t] of Object.entries(r.por_tipo)) {
     resumen.addRow({ concepto: `  ${tipo === 'MESA' ? 'Mesas' : 'Domicilios'}`, cantidad: t.num, valor: Number(t.total) });
+  }
+  if (r.anuladas?.num) {
+    resumen.addRow({ concepto: 'Ventas anuladas (no suman)', cantidad: r.anuladas.num, valor: Number(r.anuladas.total) });
   }
   resumen.addRow({});
   const tituloProductos = resumen.addRow({ concepto: 'Productos vendidos', cantidad: 'Cantidad', valor: 'Total' });

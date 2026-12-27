@@ -84,6 +84,17 @@ export function MesasCard({
 
   const router = useRouter();
 
+  // Mesas por zona; solo se separan si el local usa zonas
+  const zonas = React.useMemo(() => {
+    const grupos = new Map<string | null, Mesa[]>();
+    for (const m of mesasFiltradas) {
+      const z = m.zona ?? null;
+      grupos.set(z, [...(grupos.get(z) ?? []), m]);
+    }
+    const lista = [...grupos.entries()].sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
+    return lista.some(([z]) => z !== null) ? lista : [];
+  }, [mesasFiltradas]);
+
   // Componente para renderizar una tabla de mesas
   const renderTablaMesas = (mesasGrupo: Mesa[], indiceGrupo: number) => {
     const coloresBadge = {
@@ -206,25 +217,37 @@ export function MesasCard({
         </div>
       </div>
 
-      {mesasFiltradas.length === 0
+      {zonas.length > 1
         ? (
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
-              <div className="py-8 text-center text-sm text-muted-foreground">
-                {mesas.length === 0 ? 'No hay mesas registradas' : 'No se encontraron mesas'}
-              </div>
+            // Con zonas (salón, terraza…), una tabla por zona
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {zonas.map(([zona, lista], indice) => (
+                <div key={zona ?? ''} className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground">{zona ?? 'Sin zona'}</h3>
+                  {renderTablaMesas(lista, indice)}
+                </div>
+              ))}
             </div>
           )
-        : gruposDeMesas.length > 1
+        : mesasFiltradas.length === 0
           ? (
-              // Si hay más de 10 mesas, mostrar 2 tablas lado a lado
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {gruposDeMesas.map((grupo, indice) => renderTablaMesas(grupo, indice))}
+              <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                  {mesas.length === 0 ? 'No hay mesas registradas' : 'No se encontraron mesas'}
+                </div>
               </div>
             )
-          : (
+          : gruposDeMesas.length > 1
+            ? (
+              // Si hay más de 10 mesas, mostrar 2 tablas lado a lado
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {gruposDeMesas.map((grupo, indice) => renderTablaMesas(grupo, indice))}
+                </div>
+              )
+            : (
               // Si hay 10 o menos, mostrar una sola tabla
-              renderTablaMesas(gruposDeMesas[0] || [], 0)
-            )}
+                renderTablaMesas(gruposDeMesas[0] || [], 0)
+              )}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 'use client';
 
-import type { FacturaDeVenta, ResultadoFactura } from '@/services/factura-electronica.service';
+import type { ClienteGuardado, FacturaDeVenta, ResultadoFactura } from '@/services/factura-electronica.service';
 import type { ClienteFactura, TipoDocumento } from '@/utils/FacturaElectronica';
-import { ExternalLink, FileCheck2, FileText, Loader2 } from 'lucide-react';
+import { ExternalLink, FileCheck2, FileText, Loader2, Search, UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ export function FacturaEmitida({ factura, className }: { factura: FacturaDeVenta
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400', className)}>
       <FileCheck2 className="size-4 shrink-0" />
-      <span>{`Factura electrónica ${factura.numero ?? ''}`}</span>
+      <span>{`${factura.global ? 'Incluida en la factura global' : 'Factura electrónica'} ${factura.numero ?? ''}`}</span>
       {factura.url_publica && (
         <a href={factura.url_publica} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-4">
           Ver
@@ -33,13 +33,38 @@ export function FacturaEmitida({ factura, className }: { factura: FacturaDeVenta
  * Botón opcional para emitir la factura electrónica de una venta ya cobrada.
  * Si no se toca, la venta queda solo con el recibo normal.
  */
+/** Busca entre los clientes guardados del local mientras se escribe. */
+function useClientesGuardados(restauranteId: number | undefined, texto: string, activo: boolean) {
+  const [clientes, setClientes] = useState<ClienteGuardado[]>([]);
+  useEffect(() => {
+    if (!restauranteId || !activo) {
+      return;
+    }
+    const control = new AbortController();
+    const espera = setTimeout(() => {
+      fetch(`/api/factura/clientes?restauranteId=${restauranteId}&q=${encodeURIComponent(texto.trim())}`, { signal: control.signal })
+        .then(r => r.json())
+        .then((d: { clientes?: ClienteGuardado[] }) => setClientes(d.clientes ?? []))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      clearTimeout(espera);
+      control.abort();
+    };
+  }, [restauranteId, texto, activo]);
+  return clientes;
+}
+
 export function FacturarVenta({
   ventaId,
+  restauranteId,
   facturaInicial = null,
   alAbrir,
   size = 'default',
 }: {
   ventaId: number;
+  /** Para buscar entre los clientes guardados del local */
+  restauranteId?: number;
   facturaInicial?: FacturaDeVenta | null;
   alAbrir?: () => void;
   size?: 'default' | 'sm';
@@ -53,8 +78,10 @@ export function FacturarVenta({
   const [numero, setNumero] = useState('');
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
+  const [busqueda, setBusqueda] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const clientes = useClientesGuardados(restauranteId, busqueda, abierto && conDatos);
 
   if (factura) {
     return (
@@ -64,6 +91,14 @@ export function FacturarVenta({
       </span>
     );
   }
+
+  const elegir = (c: ClienteGuardado) => {
+    setDocumento(c.documento);
+    setNumero(c.numero);
+    setNombre(c.nombre);
+    setCorreo(c.correo ?? '');
+    setBusqueda('');
+  };
 
   const emitir = async () => {
     setError(null);
@@ -138,6 +173,36 @@ export function FacturarVenta({
 
         {conDatos && (
           <div className="flex flex-col gap-3">
+            {restauranteId && (
+              <div className="flex flex-col gap-1.5">
+                <div className="relative">
+                  <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    aria-label="Buscar cliente guardado"
+                    placeholder="Buscar cliente guardado (cédula, NIT o nombre)"
+                    value={busqueda}
+                    onChange={e => setBusqueda(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+                {clientes.length > 0 && (
+                  <div className="flex max-h-36 flex-col overflow-y-auto rounded-md border">
+                    {clientes.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => elegir(c)}
+                        className="flex items-center gap-2 border-b px-3 py-1.5 text-left text-sm last:border-0 hover:bg-muted"
+                      >
+                        <UserRound className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 flex-1 truncate">{c.nombre}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{c.numero}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-[12rem_1fr] gap-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Documento</Label>

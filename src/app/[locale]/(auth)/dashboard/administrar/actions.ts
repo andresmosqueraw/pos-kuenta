@@ -49,7 +49,37 @@ export async function agregarMesasAction(_prev: AdminState, f: FormData) {
   if (!Number.isInteger(cantidad) || cantidad < 1) {
     return { error: 'Escribe cuántas mesas agregar.' };
   }
-  return llamar('agregar_mesas', { p_restaurante_id: id(f.get('restauranteId')), p_cantidad: cantidad }, 'Mesas agregadas');
+  return llamar('agregar_mesas', { p_restaurante_id: id(f.get('restauranteId')), p_cantidad: cantidad, p_zona: texto(f.get('zona')) || null }, 'Mesas agregadas');
+}
+
+/** Pone en una zona (salón, terraza…) las mesas de la número «desde» a la «hasta». */
+export async function asignarZonaAction(_prev: AdminState, f: FormData): Promise<AdminState> {
+  const restauranteId = id(f.get('restauranteId'));
+  const desde = Number(f.get('desde'));
+  const hasta = Number(f.get('hasta'));
+  const zona = texto(f.get('zona'));
+  if (!restauranteId || !Number.isInteger(desde) || !Number.isInteger(hasta) || desde < 1 || hasta < desde) {
+    return { error: 'Escribe de qué mesa a qué mesa.' };
+  }
+  const supabase = await createClient();
+  const { data: mesas } = await supabase
+    .from('mesa')
+    .select('id')
+    .eq('restaurante_id', restauranteId)
+    .gte('numero_mesa', desde)
+    .lte('numero_mesa', hasta);
+  if (!mesas?.length) {
+    return { error: 'No hay mesas con esos números.' };
+  }
+  for (const m of mesas) {
+    const { error } = await supabase.rpc('cambiar_zona_mesa', { p_mesa_id: m.id, p_zona: zona || null });
+    if (error) {
+      console.error('❌ [asignarZonaAction]', error);
+      return { error: mensajeErrorCaja(error.message) };
+    }
+  }
+  revalidar();
+  return { ok: zona ? `${mesas.length} mesas en «${zona}»` : `${mesas.length} mesas sin zona` };
 }
 
 export async function eliminarMesaAction(_prev: AdminState, f: FormData) {

@@ -9,11 +9,15 @@ export type VentaDelDia = {
   metodo_pago: string;
   tipo: 'MESA' | 'DOMICILIO';
   mesa: number | null;
+  zona: string | null;
   cliente: string | null;
   direccion: string | null;
   dinero_recibido: number | null;
   cambio_dado: number | null;
   caja_id: number | null;
+  anulada_en: string | null;
+  anulada_por: string | null;
+  motivo_anulacion: string | null;
   items: ItemVenta[];
 };
 
@@ -23,6 +27,7 @@ export type VentasDelDia = {
     total: number;
     por_metodo: Record<string, number>;
     por_tipo: Record<string, { num: number; total: number }>;
+    anuladas?: { num: number; total: number };
   };
   productos: { nombre: string; cantidad: number; total: number }[];
   ventas: VentaDelDia[];

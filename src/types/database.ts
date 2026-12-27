@@ -3,6 +3,8 @@ export type Mesa = {
   restaurante_id: number;
   numero_mesa: number;
   capacidad: number | null;
+  /** Zona del local (salón, terraza…); null si no tiene */
+  zona?: string | null;
   estado: string;
   creado_en: string;
 };

@@ -301,7 +301,7 @@ export default function SuccessPage() {
 
         {facturacion && estadoPago === 'ok' && ventaConfirmada && (
           <div className="mx-auto flex w-[80mm] justify-center [&>button]:w-full">
-            <FacturarVenta ventaId={Number(ventaConfirmada)} alAbrir={() => setSegundos(null)} />
+            <FacturarVenta ventaId={Number(ventaConfirmada)} restauranteId={restauranteId ? Number(restauranteId) : undefined} alAbrir={() => setSegundos(null)} />
           </div>
         )}
 
