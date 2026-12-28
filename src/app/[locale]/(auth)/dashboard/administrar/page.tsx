@@ -70,10 +70,10 @@ function valorImpuesto(r: { impuesto_codigo?: string | null; impuesto_tarifa?: n
 
 async function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
   const estado = await estadoFacturacion(restauranteId);
-  const via = estado.proveedor === 'dian' ? 'directo con la DIAN' : 'con la DIAN a través de Factus';
+  const via = estado.proveedor === 'dian' ? 'directo con la DIAN' : 'con la DIAN a través de Factus (respaldo)';
   let aviso;
   if (!estado.conectada) {
-    aviso = <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{`Sin conectar (${estado.proveedor === 'dian' ? 'DIAN directo' : 'Factus'}). Completa la configuración del local.`}</p>;
+    aviso = <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">Sin conectar. Completa la configuración con la DIAN.</p>;
   } else if (estado.prueba) {
     aviso = <p className="rounded-md border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-sm">{`Conectada ${via} en modo de prueba: las facturas no tienen validez ante la DIAN.`}</p>;
   } else {
@@ -83,7 +83,7 @@ async function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
     <div className="flex flex-col gap-2">
       {aviso}
       <Link href={`/dashboard/facturacion?restauranteId=${restauranteId}`} className="text-sm underline underline-offset-4">
-        Configurar facturación electrónica (DIAN directo o Factus)
+        Configurar facturación electrónica con la DIAN
       </Link>
     </div>
   );

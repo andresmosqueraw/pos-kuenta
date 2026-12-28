@@ -8,7 +8,7 @@ import { faltantesEmisor } from '@/libs/facturacion/dian/documentos';
 import { createAdminClient } from '@/libs/supabase/admin';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { formatearFechaHora } from '@/utils/Moneda';
-import { CertificadoForm, EmisorForm, NumeracionForm, ProveedorForm, ReintentarPendientes, SetPruebas } from './FacturacionForms';
+import { AmbienteForm, CertificadoForm, EmisorForm, NumeracionForm, ReintentarPendientes, SetPruebas } from './FacturacionForms';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,13 +74,13 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
       <div className="flex flex-col gap-6 p-4 sm:p-6">
         <Card>
           <CardHeader>
-            <CardTitle>Facturación electrónica</CardTitle>
+            <CardTitle>Facturación electrónica con la DIAN</CardTitle>
             <CardDescription>
-              {`Estado: ${estado.conectada ? 'conectada' : 'sin conectar'} · ${estado.proveedor === 'dian' ? 'DIAN directo' : 'Factus'} · ${estado.prueba ? 'pruebas' : 'producción'}`}
+              {`Kuenta firma y envía cada factura directo a la DIAN con el certificado de este local. Estado: ${estado.conectada ? 'conectada' : 'sin conectar'} · ${estado.prueba ? 'pruebas' : 'producción'}`}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <ProveedorForm restauranteId={id} proveedor={local?.proveedor ?? 'factus'} ambiente={local?.ambiente ?? 'pruebas'} />
+            <AmbienteForm restauranteId={id} ambiente={local?.ambiente ?? 'pruebas'} />
             <ol className="flex flex-col gap-1 text-sm">
               <Paso hecho={llaveConfigurada()}>Llave de cifrado en el servidor (FACTURACION_LLAVE)</Paso>
               <Paso hecho={faltan.length === 0}>{faltan.length === 0 ? 'Datos del RUT completos' : `Datos del RUT: faltan ${faltan.join(', ')}`}</Paso>
@@ -142,7 +142,7 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
         <Card>
           <CardHeader>
             <CardTitle>4. Habilitación ante la DIAN</CardTitle>
-            <CardDescription>Con el local en «DIAN directo» y «Pruebas», envía el set y revisa el resultado aquí y en el portal de la DIAN.</CardDescription>
+            <CardDescription>Con el local en «Pruebas», envía el set y revisa el resultado aquí y en el portal de la DIAN.</CardDescription>
           </CardHeader>
           <CardContent><SetPruebas restauranteId={id} habilitado={Boolean(local?.habilitado_en)} /></CardContent>
         </Card>

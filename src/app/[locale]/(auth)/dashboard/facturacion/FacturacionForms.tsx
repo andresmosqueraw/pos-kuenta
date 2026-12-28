@@ -11,9 +11,9 @@ import {
   consultarRangosAction,
   consultarSetPruebasAction,
   enviarSetPruebasAction,
+  guardarAmbienteAction,
   guardarEmisorAction,
   guardarNumeracionAction,
-  guardarProveedorAction,
   marcarHabilitadoAction,
   reintentarPendientesAction,
   subirCertificadoAction,
@@ -47,21 +47,11 @@ function Campo({ id, label, ayuda, ...props }: { id: string; label: string; ayud
   );
 }
 
-export function ProveedorForm({ restauranteId, proveedor, ambiente }: { restauranteId: number; proveedor: string; ambiente: string }) {
-  const [state, action, pending] = useActionState(guardarProveedorAction, inicial);
+export function AmbienteForm({ restauranteId, ambiente }: { restauranteId: number; ambiente: string }) {
+  const [state, action, pending] = useActionState(guardarAmbienteAction, inicial);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+    <form action={action} className="grid gap-3 sm:grid-cols-2 sm:items-end">
       <input type="hidden" name="restauranteId" value={restauranteId} />
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="proveedor">Cómo se factura</Label>
-        <Select name="proveedor" defaultValue={proveedor}>
-          <SelectTrigger id="proveedor" className="w-full"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="dian">DIAN directo (software propio)</SelectItem>
-            <SelectItem value="factus">Factus</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="ambiente">Ambiente DIAN</Label>
         <Select name="ambiente" defaultValue={ambiente}>
@@ -73,7 +63,7 @@ export function ProveedorForm({ restauranteId, proveedor, ambiente }: { restaura
         </Select>
       </div>
       <Button type="submit" disabled={pending}>{pending ? 'Guardando…' : 'Guardar'}</Button>
-      <div className="sm:col-span-3"><Mensaje state={state} /></div>
+      <div className="sm:col-span-2"><Mensaje state={state} /></div>
     </form>
   );
 }

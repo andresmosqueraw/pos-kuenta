@@ -1,6 +1,6 @@
-// Facturación electrónica con el proveedor que tenga cada local:
-//   'dian'   Kuenta firma y envía directo a la DIAN (software propio)
-//   'factus' a través de Factus (respaldo, y para los locales que ya lo usan)
+// Facturación electrónica. Todos los locales facturan directo con la DIAN
+// (software propio). Factus queda como respaldo en el código: solo se usa si
+// alguien pone proveedor = 'factus' a mano en facturacion_local; la app no lo ofrece.
 // El resto de la app solo usa estas funciones; no sabe qué proveedor hay detrás.
 import type { ClienteFactura, ImpuestoLocal, ItemVentaFactura } from '@/utils/FacturaElectronica';
 import { emitirFacturaFactus, emitirNotaCreditoFactus, factusConfigurado, factusEsPrueba, rangoFactus } from '@/libs/Factus';
@@ -35,9 +35,9 @@ async function proveedorDe(restauranteId: number): Promise<Proveedor> {
       .select('proveedor')
       .eq('restaurante_id', restauranteId)
       .maybeSingle();
-    return data?.proveedor === 'dian' ? 'dian' : 'factus';
+    return data?.proveedor === 'factus' ? 'factus' : 'dian';
   } catch {
-    return 'factus';
+    return 'dian';
   }
 }
 

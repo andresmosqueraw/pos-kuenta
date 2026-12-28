@@ -1,9 +1,12 @@
 # Facturación electrónica
 
-Cada local (cada NIT) elige cómo factura en **Administrar → Configurar facturación electrónica** (`/dashboard/facturacion`):
+Todos los locales facturan **directo con la DIAN** ("software propio"). Kuenta arma el XML UBL 2.1, lo firma con el certificado del local y lo envía; se paga solo el certificado. La configuración por local está en **Administrar → Configurar facturación electrónica con la DIAN** (`/dashboard/facturacion`).
 
-- **DIAN directo**: Kuenta arma el XML UBL 2.1, lo firma con el certificado del local y lo envía a la DIAN. Es la modalidad "software propio" y se paga solo el certificado.
-- **Factus**: el proveedor de antes. Queda como respaldo.
+**Factus** queda en el código como respaldo, pero la app no lo ofrece. Para usarlo en un local hay que cargar sus credenciales `FACTUS_*` en Vercel y cambiarlo en la base de datos:
+
+```sql
+update facturacion_local set proveedor = 'factus' where restaurante_id = <id>;
+```
 
 El resto de la app usa solo `emitirFactura`, `emitirNotaCredito` y `estadoFacturacion` de `index.ts`.
 
@@ -14,13 +17,13 @@ El resto de la app usa solo `emitirFactura`, `emitirNotaCredito` y `estadoFactur
 | `FACTURACION_LLAVE` | Llave que cifra certificados, claves y PIN (AES-256-GCM). Se genera con `openssl rand -base64 32`. **Si se pierde, hay que volver a subir todos los certificados.** |
 | `CRON_SECRET` | Protege la tarea diaria `/api/cron/facturacion`, que reintenta pendientes y avisa vencimientos. |
 | `RESEND_API_KEY`, `FACTURACION_CORREO_DE` | Opcionales: envían al comprador el ZIP con el AttachedDocument. |
-| `SUPABASE_SECRET_KEY` | Ya existe. El conector lee los secretos con ella. |
+| `SUPABASE_SECRET_KEY` | Clave secreta de Supabase (`sb_secret_…`). El conector lee los secretos con ella; también la usa el webhook de Mercado Pago. |
 
 ## Pasos por local (NIT)
 
 1. **Certificado digital** (.p12) a nombre del NIT, de una entidad acreditada por la ONAC.
 2. **Portal de habilitación de la DIAN** → Facturación electrónica → registrarse como facturador → modalidad **Software propio**. Se crea el software con un nombre y un PIN; la DIAN da el **Software ID** y el **TestSetId**.
-3. En Kuenta, poner el proveedor **DIAN directo** con el ambiente **Pruebas**. Llenar los datos del RUT, el Software ID, el PIN y el TestSetId, y subir el certificado.
+3. En Kuenta, dejar el ambiente en **Pruebas**. Llenar los datos del RUT, el Software ID, el PIN y el TestSetId, y subir el certificado.
 4. Cargar dos numeraciones de pruebas:
    - Factura: prefijo `SETP`, del 990000000 al 995000000, resolución `18760000001`, con la clave técnica del set de pruebas.
    - Nota crédito: un prefijo propio, por ejemplo `NC`, desde 1.

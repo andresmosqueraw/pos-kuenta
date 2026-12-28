@@ -41,27 +41,26 @@ async function guardarLocal(restauranteId: number, cambios: Record<string, unkno
   return error;
 }
 
-export async function guardarProveedorAction(_p: FacturacionState, f: FormData): Promise<FacturacionState> {
+export async function guardarAmbienteAction(_p: FacturacionState, f: FormData): Promise<FacturacionState> {
   const id = await localDelAdmin(f);
   if (!id) {
     return SIN_PERMISO;
   }
-  const proveedor = texto(f.get('proveedor'));
   const ambiente = texto(f.get('ambiente'));
-  if (!['factus', 'dian'].includes(proveedor) || !['pruebas', 'produccion'].includes(ambiente)) {
-    return { error: 'Elige el proveedor y el ambiente.' };
+  if (!['pruebas', 'produccion'].includes(ambiente)) {
+    return { error: 'Elige el ambiente.' };
   }
-  if (proveedor === 'dian' && ambiente === 'produccion') {
+  if (ambiente === 'produccion') {
     const { data } = await createAdminClient().from('facturacion_local').select('habilitado_en').eq('restaurante_id', id).maybeSingle();
     if (!data?.habilitado_en) {
       return { error: 'Primero pasa el set de pruebas y marca el local como habilitado por la DIAN.' };
     }
   }
-  const error = await guardarLocal(id, { proveedor, ambiente });
+  const error = await guardarLocal(id, { ambiente });
   if (error) {
     return { error: error.message };
   }
-  await registrarEvento('facturacion proveedor cambiado', id, { proveedor, ambiente });
+  await registrarEvento('facturacion ambiente cambiado', id, { ambiente });
   refrescar();
   return { ok: 'Guardado.' };
 }
@@ -220,7 +219,7 @@ export async function enviarSetPruebasAction(_p: FacturacionState, f: FormData):
   }
   const cfg = await configDian(id);
   if (!cfg) {
-    return { error: 'Completa los datos del emisor, el software y elige "DIAN directo" antes del set de pruebas.' };
+    return { error: 'Completa los datos del emisor y del software antes del set de pruebas.' };
   }
   try {
     const r = await enviarSetDePruebas(cfg, await impuestoDelLocal(id), {
