@@ -139,4 +139,4 @@ where restaurante_id = 3 and numero_mesa in (9, 10);
 update public.mesa set nombre = 'Barra' where restaurante_id = 3 and numero_mesa = 8;
 
 -- Boutique: vende desde dos cajas, no desde mesas
-update public.mesa set nombre = 'Caja ' || numero_mesa where restaurante_id = 4 and numero_mesa in (1, 2);
+update public.mesa set nombre = 'Caja ' || numero_mesa, capacidad = null where restaurante_id = 4 and numero_mesa in (1, 2);
