@@ -25,7 +25,7 @@ export default function CartSidebar() {
 
   const parametrosPedido = () => {
     const p = new URLSearchParams();
-    for (const clave of ['tipo', 'id', 'numero', 'clienteId', 'restauranteId']) {
+    for (const clave of ['tipo', 'id', 'numero', 'nombre', 'clienteId', 'restauranteId']) {
       const valor = searchParams.get(clave);
       if (valor) {
         p.set(clave, valor);

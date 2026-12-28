@@ -9,6 +9,7 @@ import CategorySidebar, { BotonGuardarYVolver } from '@/components/category-side
 import ProductGrid from '@/components/product-grid';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { nombreMesa } from '@/utils/NombreMesa';
 import { precargarCompleta } from '@/utils/RutasPOS';
 import { EsqueletoPOS } from './components/EsqueletoPOS';
 import { GestionProductos } from './components/GestionProductos';
@@ -40,6 +41,7 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
   const tipo = searchParams.get('tipo');
   const id = searchParams.get('id');
   const numero = searchParams.get('numero');
+  const nombrePuesto = nombreMesa({ numero_mesa: numero, nombre: searchParams.get('nombre') });
   const clienteId = searchParams.get('clienteId');
 
   // Si el servidor volvió a pintar la página (p. ej. tras editar productos), traer los datos nuevos
@@ -105,7 +107,7 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
                     ? (
                         <>
                           <Table className="size-4 shrink-0 text-emerald-500" />
-                          <span className="font-medium">{`Mesa ${numero ?? ''}`}</span>
+                          <span className="font-medium">{nombrePuesto}</span>
                           <span className="text-xs text-muted-foreground">{`(ID: ${id ?? ''})`}</span>
                         </>
                       )

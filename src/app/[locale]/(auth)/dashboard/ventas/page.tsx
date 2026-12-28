@@ -14,6 +14,7 @@ import { getVentasDelDia } from '@/services/ventas.service';
 import { diaTrabajo, esDiaValido, sumarDias } from '@/utils/DiaTrabajo';
 import { nombreMetodoPago } from '@/utils/MetodoPago';
 import { formatearPesos } from '@/utils/Moneda';
+import { nombreMesa } from '@/utils/NombreMesa';
 import { AnularVenta, FacturaGlobal } from './AccionesVenta';
 import { SelectorDia } from './SelectorDia';
 
@@ -54,10 +55,8 @@ function Pedido({ venta }: { venta: VentaDelDia }) {
     return (
       <span className="flex items-center gap-1.5">
         <Table className="size-4 text-emerald-500" />
-        Mesa
-        {' '}
-        {venta.mesa ?? '—'}
-        {venta.zona && <span className="text-muted-foreground">{` · ${venta.zona}`}</span>}
+        {nombreMesa({ numero_mesa: venta.mesa, nombre: venta.mesa_nombre })}
+        {venta.zona && !venta.mesa_nombre && <span className="text-muted-foreground">{` · ${venta.zona}`}</span>}
       </span>
     );
   }

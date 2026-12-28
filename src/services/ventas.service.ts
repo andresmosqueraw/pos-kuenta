@@ -10,6 +10,7 @@ export type VentaDelDia = {
   tipo: 'MESA' | 'DOMICILIO';
   mesa: number | null;
   zona: string | null;
+  mesa_nombre: string | null;
   cliente: string | null;
   direccion: string | null;
   dinero_recibido: number | null;

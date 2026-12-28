@@ -9,6 +9,7 @@ import { pedirCaja } from '@/components/caja/pedirCaja';
 import { Input } from '@/components/ui/input';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 import { cn } from '@/lib/utils';
+import { nombreMesa } from '@/utils/NombreMesa';
 import { urlPOSMesa } from '@/utils/RutasPOS';
 
 type EstadoVisual = 'disponible' | 'ocupada';
@@ -65,6 +66,7 @@ export function MesasCard({
     const filterLower = filter.toLowerCase();
     return mesas.filter(mesa =>
       mesa.numero_mesa.toString().includes(filterLower)
+      || nombreMesa(mesa).toLowerCase().includes(filterLower)
       || mesa.capacidad?.toString().includes(filterLower)
       || mesa.restaurante_id.toString().includes(filterLower),
     );
@@ -123,7 +125,7 @@ export function MesasCard({
             <thead>
               <tr className="border-b border-border bg-muted/30">
                 <th className="px-4 py-3 text-left">
-                  <span className="text-sm font-semibold text-muted-foreground">Mesa</span>
+                  <span className="text-sm font-semibold text-muted-foreground">{mesasGrupo.every(m => m.nombre?.trim()) ? 'Nombre' : 'Mesa'}</span>
                 </th>
                 <th className="px-4 py-3 text-left">
                   <span className="text-sm font-semibold text-muted-foreground">Capacidad</span>
@@ -150,9 +152,7 @@ export function MesasCard({
                     >
                       <td className="px-4 py-3">
                         <span className="text-base font-medium text-foreground">
-                          Mesa
-                          {' '}
-                          {mesa.numero_mesa}
+                          {nombreMesa(mesa)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -181,7 +181,8 @@ export function MesasCard({
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <h2 className="text-lg font-semibold text-foreground">
-            Mesas
+            {/* Si ninguno es una mesa de verdad (p. ej. las cajas de una tienda) no se llaman mesas */}
+            {mesas.length > 0 && mesas.every(m => m.nombre?.trim()) ? 'Puntos de venta' : 'Mesas'}
             {selectedRestaurant && (
               <span className="ml-2">
                 -

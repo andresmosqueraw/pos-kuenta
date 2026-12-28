@@ -52,6 +52,28 @@ export async function agregarMesasAction(_prev: AdminState, f: FormData) {
   return llamar('agregar_mesas', { p_restaurante_id: id(f.get('restauranteId')), p_cantidad: cantidad, p_zona: texto(f.get('zona')) || null }, 'Mesas agregadas');
 }
 
+/** Le pone nombre propio a un puesto («Para llevar 1»); vacío lo deja como «Mesa N». */
+export async function nombrarMesaAction(_prev: AdminState, f: FormData): Promise<AdminState> {
+  const restauranteId = id(f.get('restauranteId'));
+  const numero = Number(f.get('numero'));
+  const nombre = texto(f.get('nombre'));
+  if (!restauranteId || !Number.isInteger(numero) || numero < 1) {
+    return { error: 'Escribe el número.' };
+  }
+  const supabase = await createClient();
+  const { data: mesa } = await supabase.from('mesa').select('id').eq('restaurante_id', restauranteId).eq('numero_mesa', numero).maybeSingle();
+  if (!mesa) {
+    return { error: `No hay un puesto con el número ${numero}.` };
+  }
+  const { error } = await supabase.rpc('cambiar_nombre_mesa', { p_mesa_id: mesa.id, p_nombre: nombre || null });
+  if (error) {
+    console.error('❌ [nombrarMesaAction]', error);
+    return { error: mensajeErrorCaja(error.message) };
+  }
+  revalidar();
+  return { ok: nombre ? `El ${numero} ahora se llama «${nombre}»` : `El ${numero} vuelve a ser «Mesa ${numero}»` };
+}
+
 /** Pone en una zona (salón, terraza…) las mesas de la número «desde» a la «hasta». */
 export async function asignarZonaAction(_prev: AdminState, f: FormData): Promise<AdminState> {
   const restauranteId = id(f.get('restauranteId'));

@@ -5,6 +5,8 @@ export type Mesa = {
   capacidad: number | null;
   /** Zona del local (salón, terraza…); null si no tiene */
   zona?: string | null;
+  /** Nombre propio del puesto («Para llevar 1», «Caja 1»); null = «Mesa N» */
+  nombre?: string | null;
   estado: string;
   creado_en: string;
 };

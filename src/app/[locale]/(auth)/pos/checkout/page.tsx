@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 
 import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
+import { nombreMesa } from '@/utils/NombreMesa';
 import { precargarCompleta } from '@/utils/RutasPOS';
 import { useCart } from '../context/cart-context';
 import { iniciarPago } from '../datos/pago';
@@ -30,6 +31,7 @@ export default function CheckoutPage() {
   const tipo = searchParams.get('tipo');
   const id = searchParams.get('id');
   const numero = searchParams.get('numero');
+  const nombre = searchParams.get('nombre');
   const clienteId = searchParams.get('clienteId');
   const restauranteId = searchParams.get('restauranteId');
 
@@ -72,7 +74,7 @@ export default function CheckoutPage() {
       metodoPago: paymentMethod === 'card' ? 'nequi' : 'efectivo',
     });
     const successParams = new URLSearchParams();
-    for (const [k, v] of [['tipo', tipo], ['id', id], ['numero', numero], ['clienteId', clienteId], ['restauranteId', restauranteId]] as const) {
+    for (const [k, v] of [['tipo', tipo], ['id', id], ['numero', numero], ['nombre', nombre], ['clienteId', clienteId], ['restauranteId', restauranteId]] as const) {
       if (v) {
         successParams.set(k, v);
       }
@@ -91,6 +93,9 @@ export default function CheckoutPage() {
     }
     if (numero) {
       urlParams.set('numero', numero);
+    }
+    if (nombre) {
+      urlParams.set('nombre', nombre);
     }
     if (clienteId) {
       urlParams.set('clienteId', clienteId);
@@ -143,9 +148,7 @@ export default function CheckoutPage() {
                   <>
                     <Table className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                     <span className="font-semibold text-emerald-900 dark:text-emerald-100">
-                      Mesa
-                      {' '}
-                      {numero}
+                      {nombreMesa({ numero_mesa: numero, nombre })}
                     </span>
                     <span className="text-sm text-emerald-700 dark:text-emerald-300">
                       (ID:

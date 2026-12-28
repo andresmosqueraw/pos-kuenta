@@ -33,6 +33,7 @@ export default function SuccessPage() {
   const total = cartTotal;
   const ventaId = searchParams.get('ventaId');
   const mesaNumero = searchParams.get('numero');
+  const mesaNombre = searchParams.get('nombre');
   const restauranteId = searchParams.get('restauranteId');
   const metodo = searchParams.get('metodo');
   const tipo = searchParams.get('tipo');
@@ -144,7 +145,7 @@ export default function SuccessPage() {
     setSegundos(null);
     setPrintError(null);
     setPrinting(true);
-    const result = await print({ restaurante, cart, total, receiptNumber, date, mesaNumero });
+    const result = await print({ restaurante, cart, total, receiptNumber, date, mesaNumero, mesaNombre });
     setPrinting(false);
     if (!result.ok) {
       setPrintError(result.reason);
@@ -214,8 +215,8 @@ export default function SuccessPage() {
           </div>
           {mesaNumero && (
             <div className="flex justify-between">
-              <span>Mesa</span>
-              <span>{mesaNumero}</span>
+              <span>{mesaNombre ? 'Pedido' : 'Mesa'}</span>
+              <span>{mesaNombre || mesaNumero}</span>
             </div>
           )}
           <div className="flex justify-between">

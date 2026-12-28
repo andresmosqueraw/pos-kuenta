@@ -14,6 +14,7 @@ import { getMenuAdmin } from '@/services/menu-admin.service';
 import { sincronizarPreapproval } from '@/services/suscripcion-mp.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
+import { nombreMesa } from '@/utils/NombreMesa';
 import {
   ActivarSuscripcionForm,
   AgregarMesasForm,
@@ -22,13 +23,14 @@ import {
   DatosLocalForm,
   EliminarMesaButton,
   ImpuestoForm,
+  NombrarMesaForm,
   ProductoForm,
 } from './AdminForms';
 
 async function getDatosLocal(restauranteId: number) {
   const supabase = await createClient();
   const [mesas, menu] = await Promise.all([
-    supabase.from('mesa').select('id, numero_mesa, estado, zona').eq('restaurante_id', restauranteId).order('numero_mesa'),
+    supabase.from('mesa').select('id, numero_mesa, estado, zona, nombre').eq('restaurante_id', restauranteId).order('numero_mesa'),
     getMenuAdmin(restauranteId),
   ]);
   return { mesas: mesas.data ?? [], ...menu };
@@ -231,10 +233,9 @@ export default async function AdministrarPage({
                 <div className="flex flex-wrap gap-2">
                   {lista.map(m => (
                     <div key={m.id} className="flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm">
-                      Mesa
-                      {' '}
-                      {m.numero_mesa}
-                      <EliminarMesaButton mesaId={m.id} numero={m.numero_mesa} />
+                      {nombreMesa(m)}
+                      {m.nombre && <span className="text-xs text-muted-foreground">{`(#${m.numero_mesa})`}</span>}
+                      <EliminarMesaButton mesaId={m.id} nombre={nombreMesa(m)} />
                     </div>
                   ))}
                 </div>
@@ -242,6 +243,7 @@ export default async function AdministrarPage({
             ))}
             <AgregarMesasForm restauranteId={seleccionado.id} zonas={zonas} />
             {mesas.length > 0 && <AsignarZonaForm restauranteId={seleccionado.id} />}
+            {mesas.length > 0 && <NombrarMesaForm restauranteId={seleccionado.id} />}
           </CardContent>
         </Card>
 

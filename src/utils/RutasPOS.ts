@@ -10,7 +10,8 @@ export function restauranteDeDomicilio(domicilio: DomicilioConRestaurantes): num
 
 /** URL del POS de una mesa. Debe ser idéntica al precargar y al navegar. */
 export function urlPOSMesa(mesa: Mesa) {
-  return `/pos?tipo=mesa&id=${mesa.id}&numero=${mesa.numero_mesa}&restauranteId=${mesa.restaurante_id}`;
+  const nombre = mesa.nombre?.trim() ? `&nombre=${encodeURIComponent(mesa.nombre.trim())}` : '';
+  return `/pos?tipo=mesa&id=${mesa.id}&numero=${mesa.numero_mesa}${nombre}&restauranteId=${mesa.restaurante_id}`;
 }
 
 /** URL del POS de un domicilio. Debe ser idéntica al precargar y al navegar. */

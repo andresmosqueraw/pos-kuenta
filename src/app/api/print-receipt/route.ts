@@ -22,6 +22,8 @@ type PrintRequest = {
   receiptNumber: string;
   date: string;
   mesaNumero?: string | null;
+  /** Nombre propio del puesto («Para llevar 1»); si no hay, se imprime «Mesa: N» */
+  mesaNombre?: string | null;
 };
 
 const ESC = 0x1B;
@@ -56,7 +58,7 @@ function formatCOP(amount: number): string {
 }
 
 function buildReceipt(body: PrintRequest): Buffer {
-  const { restaurante, cart, total, receiptNumber, date, mesaNumero } = body;
+  const { restaurante, cart, total, receiptNumber, date, mesaNumero, mesaNombre } = body;
   const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
 
   const chunks: Buffer[] = [
@@ -91,7 +93,7 @@ function buildReceipt(body: PrintRequest): Buffer {
   );
 
   if (mesaNumero) {
-    chunks.push(text(padLine('Mesa:', mesaNumero)));
+    chunks.push(text(mesaNombre ? padLine('Pedido:', mesaNombre) : padLine('Mesa:', mesaNumero)));
   }
 
   chunks.push(

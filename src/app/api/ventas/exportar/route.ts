@@ -5,6 +5,7 @@ import { tieneAccesoRestaurante } from '@/services/acceso.service';
 import { getVentasDelDia } from '@/services/ventas.service';
 import { esDiaValido } from '@/utils/DiaTrabajo';
 import { nombreMetodoPago } from '@/utils/MetodoPago';
+import { nombreMesaConZona } from '@/utils/NombreMesa';
 
 const FORMATO_PESOS = '"$"#,##0';
 const FORMATO_FECHA_HORA = 'dd/mm/yyyy h:mm AM/PM';
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
     const fila = ventas.addRow({
       id: v.id,
       momento: horaColombia(v.momento),
-      pedido: v.tipo === 'MESA' ? `Mesa ${v.mesa ?? ''}${v.zona ? ` · ${v.zona}` : ''}`.trim() : 'Domicilio',
+      pedido: v.tipo === 'MESA' ? nombreMesaConZona({ numero_mesa: v.mesa, nombre: v.mesa_nombre, zona: v.zona }) : 'Domicilio',
       cliente: v.cliente ?? '',
       metodo: nombreMetodoPago(v.metodo_pago),
       total: Number(v.total),
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
       detalle.addRow({
         id: v.id,
         momento: horaColombia(v.momento),
-        pedido: v.tipo === 'MESA' ? `Mesa ${v.mesa ?? ''}${v.zona ? ` · ${v.zona}` : ''}`.trim() : 'Domicilio',
+        pedido: v.tipo === 'MESA' ? nombreMesaConZona({ numero_mesa: v.mesa, nombre: v.mesa_nombre, zona: v.zona }) : 'Domicilio',
         metodo: nombreMetodoPago(v.metodo_pago),
         producto: i.nombre,
         cantidad: Number(i.cantidad),

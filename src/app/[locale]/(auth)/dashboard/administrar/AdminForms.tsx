@@ -18,6 +18,7 @@ import {
   guardarCategoriaAction,
   guardarImpuestoAction,
   guardarProductoAction,
+  nombrarMesaAction,
 } from './actions';
 import { FotoProducto } from './FotoProducto';
 
@@ -99,6 +100,27 @@ export function AgregarMesasForm({ restauranteId, zonas = SIN_ZONAS }: { restaur
   );
 }
 
+/** Nombre propio para lo que no es una mesa: «Para llevar 1», «Caja 1», «Barra». */
+export function NombrarMesaForm({ restauranteId }: { restauranteId: number }) {
+  const [state, action, pending] = useActionState(nombrarMesaAction, inicial);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="restauranteId" value={restauranteId} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="nombrarNumero">Número</Label>
+        <Input id="nombrarNumero" name="numero" type="number" min={1} className="w-20" required />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="nombrarNombre">Nombre</Label>
+        <Input id="nombrarNombre" name="nombre" maxLength={40} placeholder="Ej. Para llevar 1 · vacío = Mesa N" className="w-60" />
+      </div>
+      <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Cambiar nombre'}</Button>
+      <p className="basis-full text-xs text-muted-foreground">Para lo que no es una mesa (para llevar, barra, caja): así aparece en la pantalla de venta, el recibo y los reportes.</p>
+      <div className="basis-full"><Mensaje state={state} /></div>
+    </form>
+  );
+}
+
 export function AsignarZonaForm({ restauranteId }: { restauranteId: number }) {
   const [state, action, pending] = useActionState(asignarZonaAction, inicial);
   return (
@@ -122,21 +144,21 @@ export function AsignarZonaForm({ restauranteId }: { restauranteId: number }) {
   );
 }
 
-export function EliminarMesaButton({ mesaId, numero }: { mesaId: number; numero: number }) {
+export function EliminarMesaButton({ mesaId, nombre }: { mesaId: number; nombre: string }) {
   const [state, action, pending] = useActionState(eliminarMesaAction, inicial);
   return (
     <form
       action={action}
       onSubmit={(e) => {
         // eslint-disable-next-line no-alert
-        if (!window.confirm(`¿Eliminar la mesa ${numero}?`)) {
+        if (!window.confirm(`¿Eliminar «${nombre}»?`)) {
           e.preventDefault();
         }
       }}
       className="flex flex-col items-center"
     >
       <input type="hidden" name="mesaId" value={mesaId} />
-      <Button type="submit" size="icon" variant="ghost" disabled={pending} aria-label={`Eliminar mesa ${numero}`} title={state.error ?? `Eliminar mesa ${numero}`}>
+      <Button type="submit" size="icon" variant="ghost" disabled={pending} aria-label={`Eliminar ${nombre}`} title={state.error ?? `Eliminar ${nombre}`}>
         <Trash2 className={cn('size-4', state.error && 'text-destructive')} />
       </Button>
     </form>
