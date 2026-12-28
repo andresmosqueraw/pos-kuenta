@@ -169,7 +169,7 @@ Reglas:
   · El 3 se ha leído como 5 ("$315.800" como 515.800, "$333.100" como 533.100) y el 0 como 6 ("$140.000" como 146.000). El 9 se ha leído como 7 ("$590.000" como 510.000, "$192.600" como 112.600).
   · Un "1" antes del valor no es un dígito extra si no cuadra: "$34.000" se leyó 134.000 y "$40.000" como 140.000. Al revés, no omitas un dígito: "$1'561.000" se leyó 156.000.
   · Correcciones en rojo o tinta de otro color (valor tachado y uno nuevo al lado, "F=…", total corregido) mandan sobre lo escrito antes: usa el valor corregido. Un renglón agregado en rojo también es un gasto.
-  · Nombres frecuentes: "Colandes" (no Colanta), "Grata" (esponja, no Grasa), "Fama", "Ajover", "Francesa", "Salsamentaria", "Placita".
+  · Nombres frecuentes: "Colandes" (no Colanta ni Colander), "Grata" (esponja, no Grasa), "Fama", "Ajover" (no Asover, Aover, Alover, Gover, Drover ni Prover), "Arroz Diana" (a veces solo "Diana"), "Coca Cola", "Francesa", "Salsamentaria", "Placita", "Mute".
 - A cada gasto ponle su tipo en "categoria". En la libreta, "T." o "Turno" seguido de un nombre (ej. "T. Angie", "Turnos empleados") es un pago a un trabajador: nomina. Lo que se compra para cocinar o vender (pollo, Fama, plaza, aguacates, gaseosas) es proveedor. En una factura de proveedor casi todo es proveedor, salvo desechables o aseo.
 ${contexto.tipoEsperado && contexto.tipoEsperado !== 'otro' ? `- Se espera una ${contexto.tipoEsperado}.` : ''}`;
 }
