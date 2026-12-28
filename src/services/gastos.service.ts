@@ -23,6 +23,8 @@ export type CierreLibreta = {
   desayunos: number | null;
   postres: number | null;
   personal: { rol: string; nombres: string[] }[];
+  /** Por qué el día no cuadra con lo anotado, si alguien lo explicó */
+  notas: string | null;
 };
 
 const POR_PAGINA = 1000;
@@ -60,7 +62,7 @@ export async function getGastosEntre(restauranteId: number, desde: string, hasta
     leerGastos(),
     supabase
       .from('cierre_libreta')
-      .select('dia, gastos_anotados, efectivo, nequi, qr, daviplata, venta_total, desayunos, postres, personal')
+      .select('dia, gastos_anotados, efectivo, nequi, qr, daviplata, venta_total, desayunos, postres, personal, notas')
       .eq('restaurante_id', restauranteId)
       .gte('dia', desde)
       .lt('dia', hasta)

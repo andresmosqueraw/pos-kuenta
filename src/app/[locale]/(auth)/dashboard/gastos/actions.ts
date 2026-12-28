@@ -11,7 +11,7 @@ import { fechaValida } from '@/utils/LecturaGastos';
 export type DiaParaGuardar = {
   dia: string;
   gastos: { concepto: string; monto: number; cantidad: number | null; categoria: CategoriaGasto; proveedor: string | null }[];
-  cierre: (CierreLeido & { personal: TurnoLeido[] }) | null;
+  cierre: (CierreLeido & { personal: TurnoLeido[]; notas?: string | null }) | null;
 };
 
 export type ResultadoGuardar = { error?: string; gastos?: number; dias?: number; reemplazados?: number };

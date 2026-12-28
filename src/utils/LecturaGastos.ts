@@ -35,6 +35,8 @@ export type DiaLeido = {
   cierre: CierreLeido | null;
   personal: TurnoLeido[];
   notas: string;
+  /** Explicación de la IA cuando la suma no da el total anotado; vacío si cuadra. */
+  cuadre?: string;
 };
 
 export type PaginaLeida = {
@@ -75,7 +77,7 @@ export type Revision = { nivel: 'error' | 'aviso'; texto: string };
 
 /** Reglas para lo que no cuadra en un día leído, antes de guardarlo. */
 export function revisarDia(
-  dia: { fecha: string | null; gastos: GastoLeido[]; cierre: CierreLeido | null },
+  dia: { fecha: string | null; gastos: GastoLeido[]; cierre: CierreLeido | null; cuadre?: string },
   opciones: { tipo: TipoDocumento; anterior?: string | null; totalFactura?: number | null; hoy: string },
 ): Revision[] {
   const r: Revision[] = [];
@@ -111,7 +113,7 @@ export function revisarDia(
   if (typeof anotado === 'number' && anotado > 0 && Math.abs(anotado - suma) >= 1) {
     r.push({
       nivel: 'aviso',
-      texto: `La suma de los gastos (${formatoCorto(suma)}) no da lo anotado (${formatoCorto(anotado)}).`,
+      texto: `No cuadra: la suma de los gastos (${formatoCorto(suma)}) no da lo anotado (${formatoCorto(anotado)}); diferencia ${formatoCorto(suma - anotado)}.${dia.cuadre ? ` Según la IA: ${dia.cuadre}` : ''}`,
     });
   }
   return r;

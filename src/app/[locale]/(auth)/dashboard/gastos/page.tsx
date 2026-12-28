@@ -24,6 +24,16 @@ const DIAS_POR_PAGINA = 10;
 
 const ORIGEN: Record<GastoGuardado['origen'], string> = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano', nomina: 'Nómina' };
 
+/** Diferencia entre lo que suman los gastos de la libreta y el total "Gastos" que anotó la cajera (0 si cuadra o no hay total). */
+function descuadreLibreta(lista: GastoGuardado[], cierre: CierreLibreta | undefined) {
+  if (!cierre?.gastos_anotados || !lista.some(g => g.origen === 'libreta')) {
+    return 0;
+  }
+  const suma = lista.filter(g => g.origen === 'libreta').reduce((s, g) => s + g.monto, 0);
+  const dif = Math.round(suma - Number(cierre.gastos_anotados));
+  return Math.abs(dif) >= 1 ? dif : 0;
+}
+
 function Dato({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
   return (
     <Card className="gap-2 py-4">
@@ -57,6 +67,7 @@ export default async function GastosPage({
   }
   const cierrePorDia = new Map<string, CierreLibreta>(cierres.map(c => [c.dia, c]));
   const todosLosDias = [...new Set([...porDia.keys(), ...cierrePorDia.keys()])].sort().reverse();
+  const diasSinCuadrar = todosLosDias.filter(d => descuadreLibreta(porDia.get(d) ?? [], cierrePorDia.get(d)) !== 0).length;
   const totalPaginas = Math.max(1, Math.ceil(todosLosDias.length / DIAS_POR_PAGINA));
   const pagina = Math.min(totalPaginas, Math.max(1, Number.parseInt(paginaParam ?? '1', 10) || 1));
   const diasOrdenados = todosLosDias.slice((pagina - 1) * DIAS_POR_PAGINA, pagina * DIAS_POR_PAGINA);
@@ -141,6 +152,13 @@ export default async function GastosPage({
               <CardDescription>
                 Toca un día para ver el detalle.
                 {totalPaginas > 1 && ` ${todosLosDias.length} días en ${totalPaginas} páginas.`}
+                {diasSinCuadrar > 0 && (
+                  <span className="mt-1 block font-medium text-destructive">
+                    {diasSinCuadrar === 1 ? '1 día no cuadra' : `${diasSinCuadrar} días no cuadran`}
+                    {' '}
+                    con el total de gastos anotado en la libreta: están marcados en rojo.
+                  </span>
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
@@ -152,6 +170,7 @@ export default async function GastosPage({
                 const lista = porDia.get(dia) ?? [];
                 const cierre = cierrePorDia.get(dia);
                 const suma = lista.reduce((s, g) => s + g.monto, 0);
+                const descuadre = descuadreLibreta(lista, cierre);
                 return (
                   <div key={dia} className="flex flex-col gap-2">
                     {mesNuevo && (
@@ -160,12 +179,39 @@ export default async function GastosPage({
                         <span className="tabular-nums">{formatearPesos(totalMes.get(dia.slice(0, 7)) ?? 0)}</span>
                       </div>
                     )}
-                    <details className="rounded-md border">
+                    <details className={`rounded-md border ${descuadre ? 'border-destructive/50' : ''}`}>
                       <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm">
                         <span className="capitalize">{nombreDia(dia)}</span>
-                        <span className="font-semibold tabular-nums">{formatearPesos(suma)}</span>
+                        <span className="flex items-center gap-2">
+                          {descuadre !== 0 && (
+                            <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-xs whitespace-nowrap text-destructive">
+                              No cuadra
+                              {' '}
+                              {descuadre > 0 ? '+' : '−'}
+                              {formatearPesos(Math.abs(descuadre))}
+                            </span>
+                          )}
+                          <span className="font-semibold tabular-nums">{formatearPesos(suma)}</span>
+                        </span>
                       </summary>
                       <div className="border-t px-3 py-2">
+                        {descuadre !== 0 && (
+                          <div className="mb-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+                            <p className="font-medium text-destructive">
+                              Los gastos de la libreta suman
+                              {' '}
+                              {formatearPesos(Number(cierre?.gastos_anotados ?? 0) + descuadre)}
+                              {' '}
+                              y la cajera anotó
+                              {' '}
+                              {formatearPesos(Number(cierre?.gastos_anotados ?? 0))}
+                              {`: ${descuadre > 0 ? 'sobran' : 'faltan'} ${formatearPesos(Math.abs(descuadre))}.`}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {cierre?.notas || 'Revisa los valores contra la libreta: puede ser una cifra mal leída o un error de suma de la cajera.'}
+                            </p>
+                          </div>
+                        )}
                         <table className="w-full text-sm">
                           <tbody>
                             {lista.map(g => (

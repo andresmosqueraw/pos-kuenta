@@ -35,6 +35,8 @@ type DiaEditable = {
   gastos: Renglon[];
   cierre: CierreLeido | null;
   personal: TurnoLeido[];
+  /** Por qué la IA cree que el día no cuadra (vacío si cuadra) */
+  cuadre: string;
 };
 
 type Paso = 'elegir' | 'leyendo' | 'revisar' | 'guardando' | 'listo';
@@ -46,6 +48,12 @@ const A_LA_VEZ = 3;
 
 let siguienteId = 1;
 const nuevoId = () => siguienteId++;
+
+/** El día leído de la libreta no da el total "Gastos" anotado */
+function descuadre(d: { tipo: string; gastos: { monto: number | null }[]; cierre: CierreLeido | null }) {
+  const anotado = d.cierre?.gastos_anotados;
+  return d.tipo === 'libreta' && typeof anotado === 'number' && anotado > 0 && Math.abs(sumaGastos(d.gastos) - anotado) >= 1;
+}
 
 function digitos(texto: string): number | null {
   const d = texto.replace(/\D/g, '');
@@ -229,6 +237,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         gastos: d.gastos.map(g => ({ id: nuevoId(), ...g })),
         cierre: tipo === 'libreta' ? d.cierre : null,
         personal: d.personal,
+        cuadre: d.cuadre ?? '',
       }));
       for (const d of nuevos) {
         if (d.fecha) {
@@ -248,6 +257,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
                 ? Object.fromEntries(CAMPOS_CIERRE.map(({ clave }) => [clave, d.cierre![clave] ?? ultimo.cierre![clave]])) as CierreLeido
                 : (d.cierre ?? ultimo.cierre),
               personal: [...ultimo.personal, ...d.personal],
+              cuadre: d.cuadre || ultimo.cuadre,
             };
           } else {
             lista.push(d);
@@ -298,7 +308,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
   dias.forEach((d, i) => {
     const anterior = dias.slice(0, i).reverse().find(x => x.tipo === d.tipo && x.fecha)?.fecha ?? null;
     revisiones.set(d.clave, revisarDia(
-      { fecha: d.fecha || null, gastos: d.gastos, cierre: d.cierre },
+      { fecha: d.fecha || null, gastos: d.gastos, cierre: d.cierre, cuadre: d.cuadre },
       { tipo: d.tipo, anterior: d.tipo === 'libreta' ? anterior : null, totalFactura: d.totalFactura, hoy },
     ));
   });
@@ -322,7 +332,12 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
           .map(g => ({ concepto: g.concepto.trim(), monto: g.monto!, cantidad: g.cantidad, categoria: g.categoria, proveedor: tipo === 'factura' ? d.proveedor.trim() || null : null })),
         // Un día sin totales ni personal (descanso) no guarda cierre
         cierre: (d.cierre && Object.values(d.cierre).some(v => v !== null)) || d.personal.length
-          ? { ...(d.cierre ?? Object.fromEntries(CAMPOS_CIERRE.map(c => [c.clave, null])) as CierreLeido), personal: d.personal }
+          ? {
+              ...(d.cierre ?? Object.fromEntries(CAMPOS_CIERRE.map(c => [c.clave, null])) as CierreLeido),
+              personal: d.personal,
+              // La explicación de la IA solo se guarda si al final el día sigue sin cuadrar
+              notas: d.cuadre && descuadre(d) ? d.cuadre : null,
+            }
           : null,
       }));
       for (let i = 0; i < delTipo.length; i += POR_LOTE) {

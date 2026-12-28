@@ -139,8 +139,9 @@ const ESQUEMA = {
             },
           },
           notas: { type: 'string', description: 'Algo importante que no encaje en lo demás, o vacío.' },
+          cuadre: { type: 'string', description: 'Vacío si la suma de los gastos da el total "Gastos" anotado (o no hay total). Si no da: en una frase corta, la diferencia y su causa más probable. Ej.: "La cajera sumó mal: los renglones dan 2.844.175 y anotó 2.843.950." o "Faltan 60.000: Pollo puede ser 477.200 o 417.200."' },
         },
-        required: ['fecha', 'fecha_texto', 'gastos', 'cierre', 'personal', 'notas'],
+        required: ['fecha', 'fecha_texto', 'gastos', 'cierre', 'personal', 'notas', 'cuadre'],
       },
     },
   },
@@ -161,7 +162,7 @@ Reglas:
 - Una fecha incompleta como "23/oct/26" o "Jueves 04" complétala con el contexto. ${contexto.ultimaFecha ? `La página anterior terminó el ${contexto.ultimaFecha}; normalmente esta sigue después.` : ''} Hoy es ${contexto.hoy}; no hay fechas futuras.
 - No inventes renglones ni valores. Si algo no se lee, marca dudoso: true y escribe tu mejor lectura.
 - Un día marcado solo como "Descanso" o sin gastos va con gastos vacíos.
-- Comprueba cada día: la suma de sus gastos debe dar el total "Gastos" anotado. Si no da, vuelve a leer cifra por cifra antes de responder; casi siempre la diferencia es un dígito mal leído (60.000, 600.000, 6.000, 80.000, 100.000, 200.000 o 2.000 de diferencia). Si después de revisar sigue sin dar, deja tu mejor lectura y marca dudoso el renglón sospechoso; no cambies el total escrito.
+- Comprueba cada día: la suma de sus gastos debe dar el total "Gastos" anotado. Si no da, vuelve a leer cifra por cifra antes de responder; casi siempre la diferencia es un dígito mal leído (60.000, 600.000, 6.000, 80.000, 100.000, 200.000 o 2.000 de diferencia). Si después de revisar sigue sin dar, deja tu mejor lectura, marca dudoso el renglón sospechoso y no cambies el total escrito. Explica la diferencia en "cuadre": si todos los renglones se leen claros, di que la cajera sumó mal (las cajeras se equivocan sumando o dejan un renglón por fuera del total); si hay una cifra borrosa, di cuál y sus dos lecturas posibles.
 - Errores de lectura que ya se cometieron en estas libretas y NO debes repetir:
   · El 1 manuscrito tiene un trazo inicial y se parece a un 7. Un 7 lleva barra horizontal arriba bien marcada; si no la tiene, es 1. Ej.: "$140.000" se leyó 740.000, "$110.000" se leyó 710.000, "$183.200" se leyó 783.200, "$12.000" se leyó 72.000, "$15.900" se leyó 75.900, "$123.000" se leyó 723.000. Un 7 al inicio que vuelve el valor absurdo para el producto (bagres, pollo, huevos, plátano, aguacates, varios de 700.000) casi seguro es 1.
   · El 8 se ha leído como 2 o como 3: aguacates de "$80.000" quedaron en 20.000 varias veces, "$85.000" en 25.000, "$958.000" en 752.000. Aguacates suelen costar entre 40.000 y 120.000.
@@ -237,6 +238,7 @@ function limpiarDia(d: DiaLeido): DiaLeido {
     cierre: d.cierre ?? null,
     personal: (d.personal ?? []).filter(p => p?.rol),
     notas: String(d.notas ?? ''),
+    cuadre: String(d.cuadre ?? '').trim(),
   };
 }
 
