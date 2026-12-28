@@ -2,28 +2,20 @@ import type { ResumenSuscripcion } from '@/services/suscripcion.service';
 import type { RestauranteConRol } from '@/types/database';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
-import { ListaDiferida } from '@/components/ListaDiferida';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { factusConfigurado, factusEsPrueba } from '@/libs/Factus';
 import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
-import { getMenuAdmin } from '@/services/menu-admin.service';
 import { sincronizarPreapproval } from '@/services/suscripcion-mp.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
 import {
   ActivarSuscripcionForm,
-  CategoriaForm,
   DatosLocalForm,
   ImpuestoForm,
-  ProductoForm,
 } from './AdminForms';
-
-async function getDatosLocal(restauranteId: number) {
-  return getMenuAdmin(restauranteId);
-}
 
 function EstadoSuscripcion({ resumen, local, email }: { resumen: ResumenSuscripcion; local: RestauranteConRol; email?: string }) {
   const s = resumen.suscripcion;
@@ -132,11 +124,7 @@ export default async function AdministrarPage({
     );
   }
 
-  const [{ categorias, productos }, email] = await Promise.all([
-    getDatosLocal(seleccionado.id),
-    getEmailActual(),
-  ]);
-  const categoriasSelect = categorias.map(c => ({ id: c.id, nombre: c.nombre }));
+  const email = await getEmailActual();
 
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="administrar">
@@ -149,11 +137,11 @@ export default async function AdministrarPage({
 
         {nuevo === '1' && (
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm">
-            ¡Local creado! Agrega tus productos aquí abajo. Las mesas se agregan y se les cambia el nombre en
+            ¡Local creado! Las mesas, categorías y productos se arreglan en
             {' '}
             <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium underline underline-offset-4">Punto de venta</Link>
             {' '}
-            con el botón «Editar mesas». Cuando termines, abre la caja y empieza a vender.
+            con los botones «Editar mesas», «Categorías» y «Productos». Cuando termines, abre la caja y empieza a vender.
           </div>
         )}
         <SuscripcionBanner resumen={resumen} restauranteId={seleccionado.id} ocultarEnlace />
@@ -195,45 +183,6 @@ export default async function AdministrarPage({
             </CardContent>
           </Card>
         </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Categorías del menú</CardTitle>
-            <CardDescription>El orden define cómo aparecen en la pantalla de venta (menor primero).</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {categorias.map(c => <CategoriaForm key={c.id} restauranteId={seleccionado.id} categoria={c} />)}
-            <div className="border-t pt-3">
-              <CategoriaForm restauranteId={seleccionado.id} />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Productos</CardTitle>
-            <CardDescription>
-              {productos.length}
-              {' '}
-              productos. Desmarca &quot;Disponible&quot; para ocultarlo un rato, o usa la papelera para eliminarlo.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {categorias.length > 0
-              ? (
-                  <div className="rounded-md border border-dashed p-3">
-                    <p className="mb-2 text-sm font-medium">Nuevo producto</p>
-                    <ProductoForm restauranteId={seleccionado.id} categorias={categoriasSelect} />
-                  </div>
-                )
-              : <p className="text-sm text-muted-foreground">Crea primero una categoría.</p>}
-            <ListaDiferida
-              items={productos.map(p => (
-                <ProductoForm key={p.id} restauranteId={seleccionado.id} categorias={categoriasSelect} producto={p} />
-              ))}
-            />
-          </CardContent>
-        </Card>
       </div>
     </DashboardShell>
   );

@@ -1,10 +1,13 @@
 'use client';
 
+import type { CategoriaAdmin, ProductoAdmin } from '@/services/menu-admin.service';
 import type { Mesa } from '@/types/database';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
+import { GestionCategorias } from '@/app/[locale]/(auth)/pos/components/GestionCategorias';
+import { GestionProductos } from '@/app/[locale]/(auth)/pos/components/GestionProductos';
 import { pedirCaja } from '@/components/caja/pedirCaja';
 import { EditarPuestos } from '@/components/EditarPuestos';
 import { Input } from '@/components/ui/input';
@@ -29,7 +32,7 @@ export function MesasCard({
 }: {
   mesas: Mesa[];
   /** Si viene, se muestra «Editar mesas» (solo administradores) */
-  editar?: { mesas: Mesa[]; restauranteId: number };
+  editar?: { mesas: Mesa[]; restauranteId: number; categorias: CategoriaAdmin[]; productos: ProductoAdmin[] };
   mesasConCarrito?: number[];
   cajaLista?: boolean;
   className?: string;
@@ -218,7 +221,13 @@ export function MesasCard({
             className="h-8 w-40 pl-8 text-sm"
           />
         </div>
-        {editar && <EditarPuestos mesas={editar.mesas} restauranteId={editar.restauranteId} />}
+        {editar && (
+          <div className="flex flex-wrap items-center gap-2">
+            <EditarPuestos mesas={editar.mesas} restauranteId={editar.restauranteId} />
+            <GestionCategorias restauranteId={editar.restauranteId} categorias={editar.categorias} />
+            <GestionProductos restauranteId={editar.restauranteId} categorias={editar.categorias} productos={editar.productos} />
+          </div>
+        )}
       </div>
 
       {zonas.length > 1

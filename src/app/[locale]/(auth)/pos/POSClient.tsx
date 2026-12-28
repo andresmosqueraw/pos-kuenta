@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { nombreMesa } from '@/utils/NombreMesa';
 import { precargarCompleta } from '@/utils/RutasPOS';
 import { EsqueletoPOS } from './components/EsqueletoPOS';
+import { GestionCategorias } from './components/GestionCategorias';
 import { GestionProductos } from './components/GestionProductos';
 import { datosFrescos, recargarDatosPOS, useDatosPOS } from './datos/pos-store';
 
@@ -122,6 +123,7 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              {gestion && <GestionCategorias restauranteId={gestion.restauranteId} categorias={gestion.categorias} />}
               {gestion && <GestionProductos {...gestion} />}
               <div className="relative w-64">
                 <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />

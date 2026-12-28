@@ -59,7 +59,7 @@ export function GestionProductos({ restauranteId, categorias, productos }: Gesti
                   <ProductoForm restauranteId={restauranteId} categorias={categoriasSelect} />
                 </div>
               )
-            : <p className="text-sm text-muted-foreground">Crea primero una categoría en Administrar.</p>}
+            : <p className="text-sm text-muted-foreground">Crea primero una categoría con el botón «Categorías».</p>}
 
           <div className="relative">
             <Search className="absolute top-2.5 left-2 size-4 text-muted-foreground" />
