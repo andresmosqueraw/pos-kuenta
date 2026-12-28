@@ -5,6 +5,7 @@ import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { createClient } from '@/libs/supabase/server';
 import { getGastosEntre } from '@/services/gastos.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { diaTrabajo } from '@/utils/DiaTrabajo';
@@ -77,9 +78,19 @@ export default async function GastosPage({
     totalMes.set(g.dia.slice(0, 7), (totalMes.get(g.dia.slice(0, 7)) ?? 0) + g.monto);
   }
 
+  // Sugerencias de proveedor al anotar un gasto
+  const { data: proveedores } = await (await createClient())
+    .from('proveedor')
+    .select('nombre')
+    .eq('restaurante_id', seleccionado.id)
+    .order('nombre');
+
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="gastos">
       <div className="flex flex-1 flex-col gap-6 p-6">
+        <datalist id="lista-proveedores">
+          {(proveedores ?? []).map(p => <option key={p.nombre} value={p.nombre} />)}
+        </datalist>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">

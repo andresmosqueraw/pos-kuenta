@@ -98,7 +98,7 @@ export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: num
               {' '}
               <span className="font-normal text-muted-foreground">(opcional)</span>
             </Label>
-            <Input id="gasto-proveedor" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="A quién se le pagó" />
+            <Input id="gasto-proveedor" list="lista-proveedores" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="A quién se le pagó" />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           {guardados > 0 && !error && (
@@ -239,7 +239,7 @@ export function EditarGasto({ gasto, hoy }: { gasto: GastoEditable; hoy: string 
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`editar-proveedor-${gasto.id}`}>Proveedor</Label>
-              <Input id={`editar-proveedor-${gasto.id}`} value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="(opcional)" />
+              <Input id={`editar-proveedor-${gasto.id}`} list="lista-proveedores" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="(opcional)" />
             </div>
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}

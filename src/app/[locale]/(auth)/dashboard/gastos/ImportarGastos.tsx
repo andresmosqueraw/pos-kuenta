@@ -567,6 +567,7 @@ function TarjetaDia({
             value={dia.proveedor}
             onChange={e => cambiar(d => ({ ...d, proveedor: e.target.value }))}
             placeholder="Proveedor"
+            list="lista-proveedores"
             className="w-48"
           />
         )}
