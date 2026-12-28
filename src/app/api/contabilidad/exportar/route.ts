@@ -10,7 +10,7 @@ import { nombreMetodoPago } from '@/utils/MetodoPago';
 const FORMATO_PESOS = '"$"#,##0';
 const FORMATO_FECHA = 'dd/mm/yyyy';
 const FORMATO_FECHA_HORA = 'dd/mm/yyyy h:mm AM/PM';
-const ORIGEN = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano' } as const;
+const ORIGEN = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano', nomina: 'Nómina' } as const;
 
 /** Fecha sin hora (YYYY-MM-DD) como fecha de Excel, sin correrse por la zona horaria. */
 const fecha = (dia: string) => new Date(`${dia}T00:00:00Z`);

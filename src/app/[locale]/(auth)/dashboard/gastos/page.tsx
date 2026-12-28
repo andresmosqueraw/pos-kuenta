@@ -21,7 +21,7 @@ function nombreDia(dia: string) {
 
 const DIAS_POR_PAGINA = 10;
 
-const ORIGEN: Record<GastoGuardado['origen'], string> = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano' };
+const ORIGEN: Record<GastoGuardado['origen'], string> = { libreta: 'Libreta', factura: 'Factura', manual: 'A mano', nomina: 'Nómina' };
 
 function Dato({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
   return (

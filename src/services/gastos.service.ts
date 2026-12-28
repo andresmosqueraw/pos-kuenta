@@ -7,7 +7,7 @@ export type GastoGuardado = {
   monto: number;
   cantidad: number | null;
   proveedor: string | null;
-  origen: 'manual' | 'libreta' | 'factura';
+  origen: 'manual' | 'libreta' | 'factura' | 'nomina';
 };
 
 export type CierreLibreta = {
