@@ -146,3 +146,29 @@ export function EliminarProveedor({ restauranteId, id, nombre }: { restauranteId
     </Button>
   );
 }
+
+/** Botón para pasar un concepto de los gastos («Fama») a la lista de proveedores. */
+export function AgregarDesdeGastos({ restauranteId, nombre }: { restauranteId: number; nombre: string }) {
+  const [pendiente, iniciar] = useTransition();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="gap-1"
+      disabled={pendiente}
+      onClick={() => {
+        iniciar(async () => {
+          const r = await guardarProveedorAction(restauranteId, { ...VACIO, nombre, notas: 'Agregado desde los gastos.' });
+          if (!r.ok) {
+            // eslint-disable-next-line no-alert
+            window.alert(r.error);
+          }
+        });
+      }}
+    >
+      {pendiente ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+      Agregar como proveedor
+    </Button>
+  );
+}

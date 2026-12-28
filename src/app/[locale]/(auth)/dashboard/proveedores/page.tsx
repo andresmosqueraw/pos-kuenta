@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { createClient } from '@/libs/supabase/server';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { formatearPesos } from '@/utils/Moneda';
-import { proveedorDeGasto } from '@/utils/VinculoGastos';
-import { EliminarProveedor, FormProveedor } from './AccionesProveedor';
+import { normalizarNombre, proveedorDeGasto } from '@/utils/VinculoGastos';
+import { AgregarDesdeGastos, EliminarProveedor, FormProveedor } from './AccionesProveedor';
 
 const POR_CONSULTA = 1000;
 
@@ -65,12 +65,22 @@ export default async function ProveedoresPage({
   // Cuánto se le ha pagado a cada proveedor: gastos con su nombre como proveedor
   // o, en la libreta, con su nombre como concepto ("Fama", "Colandes")
   const pagado = new Map<number, { gastos: number; total: number }>();
+  // Conceptos de tipo «Proveedor (insumos)» que no son de ningún proveedor registrado
+  const sinRegistrar = new Map<string, { nombre: string; gastos: number; total: number }>();
   for (const g of gastos) {
     if (g.categoria === 'nomina') {
       continue;
     }
     const prov = proveedorDeGasto(g, todosLosProveedores ?? []);
     if (!prov) {
+      const nombre = (g.proveedor ?? '').trim() || g.concepto.trim();
+      const k = normalizarNombre(nombre);
+      if (k && (g.categoria === 'proveedor' || g.proveedor)) {
+        const c = sinRegistrar.get(k) ?? { nombre, gastos: 0, total: 0 };
+        c.gastos += 1;
+        c.total += Number(g.monto ?? 0);
+        sinRegistrar.set(k, c);
+      }
       continue;
     }
     const a = pagado.get(prov.id) ?? { gastos: 0, total: 0 };
@@ -79,6 +89,7 @@ export default async function ProveedoresPage({
     pagado.set(prov.id, a);
   }
   const lista = (proveedores ?? []) as Proveedor[];
+  const candidatos = [...sinRegistrar.values()].sort((a, b) => b.total - a.total).slice(0, 40);
 
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="proveedores">
@@ -151,6 +162,44 @@ export default async function ProveedoresPage({
                 )}
           </CardContent>
         </Card>
+
+        {!texto && candidatos.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Aparecen en gastos pero no están registrados</CardTitle>
+              <CardDescription>
+                Lo que se anotó como «Proveedor (insumos)» en la libreta o en facturas. Algunos son productos (Pollo, Varios, Plaza) y otros son proveedores: agrega solo los que sean a quién se le compra, y sus gastos anteriores se le suman de una vez.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-muted-foreground">
+                      <th className="py-2 pr-3 font-medium">Como aparece en gastos</th>
+                      <th className="py-2 pr-3 text-right font-medium">Veces</th>
+                      <th className="py-2 pr-3 text-right font-medium">Total</th>
+                      <th className="py-2" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {candidatos.map(c => (
+                      <tr key={c.nombre} className="border-b last:border-0">
+                        <td className="py-2 pr-3 font-medium">{c.nombre}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{c.gastos}</td>
+                        <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">{formatearPesos(c.total)}</td>
+                        <td className="py-2 text-right"><AgregarDesdeGastos restauranteId={seleccionado.id} nombre={c.nombre} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {sinRegistrar.size > candidatos.length && (
+                <p className="mt-2 text-xs text-muted-foreground">{`Se muestran los ${candidatos.length} que más suman de ${sinRegistrar.size}.`}</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </DashboardShell>
   );
