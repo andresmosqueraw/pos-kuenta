@@ -161,6 +161,14 @@ Reglas:
 - Una fecha incompleta como "23/oct/26" o "Jueves 04" complétala con el contexto. ${contexto.ultimaFecha ? `La página anterior terminó el ${contexto.ultimaFecha}; normalmente esta sigue después.` : ''} Hoy es ${contexto.hoy}; no hay fechas futuras.
 - No inventes renglones ni valores. Si algo no se lee, marca dudoso: true y escribe tu mejor lectura.
 - Un día marcado solo como "Descanso" o sin gastos va con gastos vacíos.
+- Comprueba cada día: la suma de sus gastos debe dar el total "Gastos" anotado. Si no da, vuelve a leer cifra por cifra antes de responder; casi siempre la diferencia es un dígito mal leído (60.000, 600.000, 6.000, 80.000, 100.000, 200.000 o 2.000 de diferencia). Si después de revisar sigue sin dar, deja tu mejor lectura y marca dudoso el renglón sospechoso; no cambies el total escrito.
+- Errores de lectura que ya se cometieron en estas libretas y NO debes repetir:
+  · El 1 manuscrito tiene un trazo inicial y se parece a un 7. Un 7 lleva barra horizontal arriba bien marcada; si no la tiene, es 1. Ej.: "$140.000" se leyó 740.000, "$110.000" se leyó 710.000, "$183.200" se leyó 783.200, "$12.000" se leyó 72.000, "$15.900" se leyó 75.900, "$123.000" se leyó 723.000. Un 7 al inicio que vuelve el valor absurdo para el producto (bagres, pollo, huevos, plátano, aguacates, varios de 700.000) casi seguro es 1.
+  · El 8 se ha leído como 2 o como 3: aguacates de "$80.000" quedaron en 20.000 varias veces, "$85.000" en 25.000, "$958.000" en 752.000. Aguacates suelen costar entre 40.000 y 120.000.
+  · El 3 se ha leído como 5 ("$315.800" como 515.800, "$333.100" como 533.100) y el 0 como 6 ("$140.000" como 146.000). El 9 se ha leído como 7 ("$590.000" como 510.000, "$192.600" como 112.600).
+  · Un "1" antes del valor no es un dígito extra si no cuadra: "$34.000" se leyó 134.000 y "$40.000" como 140.000. Al revés, no omitas un dígito: "$1'561.000" se leyó 156.000.
+  · Correcciones en rojo o tinta de otro color (valor tachado y uno nuevo al lado, "F=…", total corregido) mandan sobre lo escrito antes: usa el valor corregido. Un renglón agregado en rojo también es un gasto.
+  · Nombres frecuentes: "Colandes" (no Colanta), "Grata" (esponja, no Grasa), "Fama", "Ajover", "Francesa", "Salsamentaria", "Placita".
 - A cada gasto ponle su tipo en "categoria". En la libreta, "T." o "Turno" seguido de un nombre (ej. "T. Angie", "Turnos empleados") es un pago a un trabajador: nomina. Lo que se compra para cocinar o vender (pollo, Fama, plaza, aguacates, gaseosas) es proveedor. En una factura de proveedor casi todo es proveedor, salvo desechables o aseo.
 ${contexto.tipoEsperado && contexto.tipoEsperado !== 'otro' ? `- Se espera una ${contexto.tipoEsperado}.` : ''}`;
 }
