@@ -15,7 +15,7 @@ import { useRestaurant } from '@/contexts/RestaurantContext';
 // Fecha y hora del encabezado: ocultas por ahora (poner en true para mostrarlas de nuevo)
 const MOSTRAR_RELOJ = false;
 
-export function DashboardHeader({ titulo = 'Mesas y Domicilios', accion }: { titulo?: string; accion?: React.ReactNode }) {
+export function DashboardHeader({ titulo = 'Punto de venta', accion }: { titulo?: string; accion?: React.ReactNode }) {
   const { selectedRestaurant } = useRestaurant();
   const logoNombre = selectedRestaurant?.logo_nombre_url;
   const [currentTime, setCurrentTime] = useState<Date | null>(null);

@@ -114,7 +114,7 @@ export function DashboardContent({
     <div className="flex flex-1 flex-col gap-6 p-6">
       <div className="flex hidden items-center justify-between">
         <h1 className="text-2xl font-bold">
-          Mesas y Domicilios
+          Punto de venta
           {selectedRestaurant && (
             <span className="ml-2 text-2xl font-bold">
               -

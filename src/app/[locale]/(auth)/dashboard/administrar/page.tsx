@@ -172,7 +172,7 @@ export default async function AdministrarPage({
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm">
             ¡Local creado! Agrega tus mesas y productos aquí abajo. Cuando termines, abre la caja y empieza a vender desde
             {' '}
-            <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium underline underline-offset-4">Mesas y Domicilios</Link>
+            <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium underline underline-offset-4">Punto de venta</Link>
             .
           </div>
         )}

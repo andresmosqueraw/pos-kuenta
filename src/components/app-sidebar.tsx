@@ -22,7 +22,7 @@ import {
 export type SeccionDashboard = 'mesas' | 'ventas' | 'clientes' | 'reportes' | 'gastos' | 'inventario' | 'caja' | 'administrar';
 
 const secciones: { id: SeccionDashboard; title: string; path: string; soloAdmin?: boolean }[] = [
-  { id: 'mesas', title: 'Mesas y Domicilios', path: '/dashboard' },
+  { id: 'mesas', title: 'Punto de venta', path: '/dashboard' },
   { id: 'ventas', title: 'Ventas', path: '/dashboard/ventas' },
   { id: 'clientes', title: 'Clientes', path: '/dashboard/clientes' },
   { id: 'reportes', title: 'Reportes', path: '/dashboard/reportes' },
@@ -35,13 +35,7 @@ const secciones: { id: SeccionDashboard; title: string; path: string; soloAdmin?
 // Poner en true para mostrar de nuevo el buscador del menú lateral
 const MOSTRAR_BUSCADOR = false;
 
-/** Título de la primera sección cuando el local no tiene mesas de verdad (p. ej. una tienda con cajas). */
-export const TITULO_SIN_MESAS = 'Punto de venta';
-
-export function tituloSeccion(seccion: SeccionDashboard, sinMesas = false): string {
-  if (seccion === 'mesas' && sinMesas) {
-    return TITULO_SIN_MESAS;
-  }
+export function tituloSeccion(seccion: SeccionDashboard): string {
   return secciones.find(s => s.id === seccion)?.title ?? '';
 }
 
@@ -51,7 +45,6 @@ export function AppSidebar({
   seccion,
   email,
   generadoEn,
-  sinMesas = false,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   restaurantes: RestauranteConRol[];
@@ -59,8 +52,6 @@ export function AppSidebar({
   seccion: SeccionDashboard;
   email?: string;
   generadoEn: number;
-  /** El local vende desde puestos con nombre propio (cajas), no desde mesas */
-  sinMesas?: boolean;
 }) {
   const query = restauranteId ? `?restauranteId=${restauranteId}` : '';
   const esAdmin = restaurantes.find(r => r.id === restauranteId)?.rol === 'admin';
@@ -81,7 +72,7 @@ export function AppSidebar({
               {visibles.map(item => (
                 <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton asChild isActive={item.id === seccion}>
-                    <Link href={`${item.path}${query}`}>{tituloSeccion(item.id, sinMesas)}</Link>
+                    <Link href={`${item.path}${query}`}>{item.title}</Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

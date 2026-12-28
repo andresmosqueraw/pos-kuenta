@@ -1,5 +1,5 @@
 /**
- * Avisa a la ventana de caja (en Mesas y Domicilios) que hace falta abrir la caja
+ * Avisa a la ventana de caja (en Punto de venta) que hace falta abrir la caja
  * antes de entrar al POS. Así no se navega a una página que solo redirige de vuelta.
  */
 export const EVENTO_PEDIR_CAJA = 'kuenta:pedir-caja';

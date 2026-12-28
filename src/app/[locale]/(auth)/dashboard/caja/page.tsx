@@ -133,7 +133,7 @@ export default async function CajaPage({
           Aquí solo se consulta. Para abrir o cerrar la caja ve a
           {' '}
           <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium text-foreground underline underline-offset-4">
-            Mesas y Domicilios
+            Punto de venta
           </Link>
           .
         </p>
