@@ -2,7 +2,6 @@
 
 import type { Sugerencia } from './TecladoMonto';
 import type { PedidoCaja } from '@/components/caja/pedirCaja';
-import { CheckCircle2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { abrirCajaRapidaAction, cerrarCajaRapidaAction } from '@/app/[locale]/(auth)/dashboard/caja/actions';
@@ -40,13 +39,12 @@ function sugerenciasBase(ultimaBase: number | null): Sugerencia[] {
 
 /**
  * Abrir o cerrar la caja en una ventana, con teclado táctil grande.
- * Con `caja` empieza cerrándola; si está vencida (de un día anterior) sigue directo a abrir la de hoy.
+ * Con `caja` solo la cierra; sin caja, la abre. Nunca pasa de cerrar a abrir en la misma ventana.
  */
 export function CajaRapida({
   restauranteId,
   ultimaBase,
   caja = null,
-  abrirDespues = false,
   abiertoInicial = false,
   irAlTerminar,
   escucharPedido = false,
@@ -55,8 +53,6 @@ export function CajaRapida({
   restauranteId: number;
   ultimaBase: number | null;
   caja?: CajaParaCerrar | null;
-  /** Después de cerrar, seguir con abrir la caja nueva. */
-  abrirDespues?: boolean;
   abiertoInicial?: boolean;
   /** Al terminar (o cerrar la ventana tras cerrar la caja), ir a esta ruta en vez de refrescar. */
   irAlTerminar?: string;
@@ -66,10 +62,7 @@ export function CajaRapida({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const pasoInicial = caja ? 'cerrar' : 'abrir';
   const [abierto, setAbierto] = useState(abiertoInicial);
-  const [paso, setPaso] = useState<'cerrar' | 'abrir'>(pasoInicial);
-  const [cerrada, setCerrada] = useState(false);
   const [valor, setValor] = useState('');
   const [nota, setNota] = useState('');
   const [verNota, setVerNota] = useState(false);
@@ -103,12 +96,6 @@ export function CajaRapida({
   const reiniciar = (nuevoAbierto: boolean) => {
     setAbierto(nuevoAbierto);
     if (!nuevoAbierto) {
-      if (cerrada) {
-        // Se cerró la caja anterior y no se abrió otra
-        terminar();
-      }
-      setPaso(pasoInicial);
-      setCerrada(false);
       setDestino(null);
       setValor('');
       setNota('');
@@ -132,18 +119,13 @@ export function CajaRapida({
       const ir = destino;
       if (ir) {
         // Venía de tocar una mesa o domicilio: seguir directo a su POS
-        setCerrada(false);
         setDestino(null);
         setAbierto(false);
         router.push(ir);
         return;
       }
-      // Si antes se cerró la caja anterior, reiniciar() ya llama a terminar()
-      const yaTermina = cerrada;
       reiniciar(false);
-      if (!yaTermina) {
-        terminar();
-      }
+      terminar();
     });
   };
 
@@ -159,17 +141,9 @@ export function CajaRapida({
         return;
       }
       marcarCajaLista(restauranteId, false);
-      if (abrirDespues) {
-        // No refrescar todavía: la pantalla de fondo cambiaría y se perdería este paso
-        setCerrada(true);
-        setPaso('abrir');
-        setValor('');
-        setNota('');
-        setVerNota(false);
-      } else {
-        reiniciar(false);
-        terminar();
-      }
+      // Solo cerrar: abrir la de hoy es otro paso, cuando se vaya a vender
+      reiniciar(false);
+      terminar();
     });
   };
 
@@ -179,7 +153,7 @@ export function CajaRapida({
     <Dialog open={abierto} onOpenChange={reiniciar}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="gap-4 sm:max-w-md" onOpenAutoFocus={e => e.preventDefault()}>
-        {paso === 'cerrar' && caja
+        {caja
           ? (
               <>
                 <DialogHeader>
@@ -230,9 +204,7 @@ export function CajaRapida({
                     ? 'Cerrando…'
                     : monto === null
                       ? 'Escribe el efectivo contado'
-                      : abrirDespues
-                        ? `Cerrar con ${formatearPesos(monto)} y seguir`
-                        : `Cerrar caja con ${formatearPesos(monto)}`}
+                      : `Cerrar caja con ${formatearPesos(monto)}`}
                 </Button>
               </>
             )
@@ -242,13 +214,6 @@ export function CajaRapida({
                   <DialogTitle>Abrir caja</DialogTitle>
                   <DialogDescription>¿Con cuánto efectivo empieza la caja?</DialogDescription>
                 </DialogHeader>
-
-                {cerrada && (
-                  <p className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle2 className="size-4" />
-                    Caja anterior cerrada. Ahora abre la de hoy.
-                  </p>
-                )}
 
                 <TecladoMonto valor={valor} onChange={setValor} sugerencias={bases} />
 

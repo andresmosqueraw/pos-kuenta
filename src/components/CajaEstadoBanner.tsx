@@ -40,20 +40,19 @@ export function CajaEstadoBanner({
           <span className={`flex items-center gap-2 ${estado.vencida ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
             <AlertTriangle className="size-4 shrink-0" />
             {estado.vencida
-              ? `La caja es de un día anterior (abierta el ${formatearFechaHora(caja.abierta_en)}). No se puede vender hasta cerrarla y abrir la de hoy.`
+              ? `La caja es de un día anterior (abierta el ${formatearFechaHora(caja.abierta_en)}). No se puede vender hasta cerrarla.`
               : `La caja lleva ${estado.horasAbierta} horas abierta (desde ${formatearFechaHora(caja.abierta_en)}). Ciérrala al terminar el día.`}
           </span>
           <CajaRapida
             restauranteId={restauranteId}
             ultimaBase={datos.ultimaBase}
             caja={datos.cajaParaCerrar}
-            abrirDespues={estado.vencida}
             abiertoInicial={abrirAlCargar && estado.vencida}
             irAlTerminar={mesas}
             escucharPedido={estado.vencida}
           >
             <Button size="lg" variant={estado.vencida ? 'default' : 'outline'} className="shrink-0">
-              {estado.vencida ? 'Cerrar y abrir la de hoy' : 'Cerrar caja'}
+              {estado.vencida ? 'Cerrar la caja de ayer' : 'Cerrar caja'}
             </Button>
           </CajaRapida>
         </div>
@@ -141,7 +140,7 @@ export function CajaBotonHeader({
 
   const estado = estadoCaja(caja);
   const titulo = estado.vencida
-    ? `La caja es de un día anterior (${formatearFechaHora(caja.abierta_en)}): ciérrala y abre la de hoy`
+    ? `La caja es de un día anterior (${formatearFechaHora(caja.abierta_en)}): ciérrala`
     : `Caja abierta desde ${formatearFechaHora(caja.abierta_en)}`;
 
   return (
@@ -149,7 +148,6 @@ export function CajaBotonHeader({
       restauranteId={restauranteId}
       ultimaBase={datos.ultimaBase}
       caja={datos.cajaParaCerrar}
-      abrirDespues={estado.vencida}
       abiertoInicial={abrirAlCargar && estado.vencida}
       irAlTerminar={mesas}
       escucharPedido={estado.vencida}
