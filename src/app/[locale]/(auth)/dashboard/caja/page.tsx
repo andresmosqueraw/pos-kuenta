@@ -1,5 +1,4 @@
 import type { CajaSesion } from '@/types/database';
-import Link from 'next/link';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
@@ -65,11 +64,12 @@ function Historial({ cajas }: { cajas: CajaSesion[] }) {
                   <thead className="text-left text-muted-foreground">
                     <tr>
                       <th className="py-2 pr-4 font-medium">Apertura</th>
+                      <th className="py-2 pr-4 text-right font-medium">Abrió con</th>
                       <th className="py-2 pr-4 font-medium">Cierre</th>
+                      <th className="py-2 pr-4 text-right font-medium">Cerró con</th>
                       <th className="py-2 pr-4 text-right font-medium">Ventas</th>
                       <th className="py-2 pr-4 text-right font-medium">Total</th>
                       <th className="py-2 pr-4 text-right font-medium">Efectivo esperado</th>
-                      <th className="py-2 pr-4 text-right font-medium">Contado</th>
                       <th className="py-2 text-right font-medium">Diferencia</th>
                     </tr>
                   </thead>
@@ -80,14 +80,15 @@ function Historial({ cajas }: { cajas: CajaSesion[] }) {
                           {formatearFechaHora(c.abierta_en)}
                           <div className="text-xs text-muted-foreground">{c.abierta_por_email}</div>
                         </td>
+                        <td className="py-2 pr-4 text-right font-medium">{formatearPesos(c.monto_inicial)}</td>
                         <td className="py-2 pr-4">
                           {formatearFechaHora(c.cerrada_en)}
                           <div className="text-xs text-muted-foreground">{c.cerrada_por_email}</div>
                         </td>
+                        <td className="py-2 pr-4 text-right font-medium">{formatearPesos(c.efectivo_contado)}</td>
                         <td className="py-2 pr-4 text-right">{c.num_ventas}</td>
                         <td className="py-2 pr-4 text-right">{formatearPesos(c.total_ventas)}</td>
                         <td className="py-2 pr-4 text-right">{formatearPesos(c.efectivo_esperado)}</td>
-                        <td className="py-2 pr-4 text-right">{formatearPesos(c.efectivo_contado)}</td>
                         <td className="py-2 text-right"><Diferencia valor={c.diferencia} /></td>
                       </tr>
                     ))}
@@ -129,15 +130,6 @@ export default async function CajaPage({
         </h1>
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
 
-        <p className="text-sm text-muted-foreground">
-          Aquí solo se consulta. Para abrir o cerrar la caja ve a
-          {' '}
-          <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium text-foreground underline underline-offset-4">
-            Punto de venta
-          </Link>
-          .
-        </p>
-
         {caja
           ? (
               <Card className="max-w-md">
@@ -152,7 +144,7 @@ export default async function CajaPage({
                 </CardHeader>
                 <CardContent className="divide-y">
                   <div className="pb-2">
-                    <Fila label="Base inicial" valor={formatearPesos(caja.monto_inicial)} />
+                    <Fila label="Abrió con" valor={formatearPesos(caja.monto_inicial)} />
                     <Fila label="Ventas" valor={String(resumen?.num_ventas ?? 0)} />
                     <Fila label="Total vendido" valor={formatearPesos(resumen?.total_ventas)} />
                     <TotalesPorMetodo totales={resumen?.totales_por_metodo ?? {}} />
