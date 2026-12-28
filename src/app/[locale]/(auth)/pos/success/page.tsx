@@ -299,9 +299,9 @@ export default function SuccessPage() {
           {printing ? 'Imprimiendo...' : 'Imprimir Recibo'}
         </Button>
 
-        {facturacion && estadoPago === 'ok' && ventaConfirmada && (
+        {estadoPago === 'ok' && ventaConfirmada && (
           <div className="mx-auto flex w-[80mm] justify-center [&>button]:w-full">
-            <FacturarVenta ventaId={Number(ventaConfirmada)} restauranteId={restauranteId ? Number(restauranteId) : undefined} alAbrir={() => setSegundos(null)} />
+            <FacturarVenta ventaId={Number(ventaConfirmada)} restauranteId={restauranteId ? Number(restauranteId) : undefined} activa={facturacion} alAbrir={() => setSegundos(null)} />
           </div>
         )}
 

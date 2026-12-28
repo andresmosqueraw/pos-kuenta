@@ -149,7 +149,7 @@ function ListaVentas({ restauranteId, ventas, facturas, notas, facturacion }: {
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               {facturas[v.id]
                 ? <FacturaEmitida factura={facturas[v.id]!} />
-                : facturacion && !v.anulada_en && <FacturarVenta ventaId={v.id} restauranteId={restauranteId} size="sm" />}
+                : !v.anulada_en && <FacturarVenta ventaId={v.id} restauranteId={restauranteId} activa={facturacion} size="sm" />}
               {notas[v.id] && (
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                   {`Nota crédito ${notas[v.id]!.numero ?? ''}`}
@@ -224,7 +224,7 @@ export default async function VentasPage({
   const [facturas, notas, pendientesGlobal] = await Promise.all([
     getFacturasDeVentas(idsPagina),
     getNotasDeVentas(idsPagina),
-    facturacion ? getPendientesFacturaGlobal(seleccionado.id, dia) : Promise.resolve(null),
+    getPendientesFacturaGlobal(seleccionado.id, dia),
   ]);
 
   const resumen = datos?.resumen;
@@ -272,13 +272,14 @@ export default async function VentasPage({
                 <Link href={enlace(hoy)}>Hoy</Link>
               </Button>
             )}
-            {facturacion && pendientesGlobal && (
+            {pendientesGlobal && (
               <FacturaGlobal
                 key={`${dia}-${pendientesGlobal.ventas.length}`}
                 restauranteId={seleccionado.id}
                 dia={dia}
                 ventas={pendientesGlobal.ventas.length}
                 total={Number(pendientesGlobal.total)}
+                activa={facturacion}
               />
             )}
             <Button asChild variant="outline" className="gap-2">

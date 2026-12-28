@@ -157,9 +157,7 @@ export function MesasCard({
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-base text-muted-foreground">
-                          {mesa.capacidad || 'N/A'}
-                          {' '}
-                          personas
+                          {mesa.capacidad ? `${mesa.capacidad} ${mesa.capacidad === 1 ? 'persona' : 'personas'}` : '—'}
                         </span>
                       </td>
                       <td className="px-4 py-3">

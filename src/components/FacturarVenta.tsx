@@ -61,7 +61,10 @@ export function FacturarVenta({
   facturaInicial = null,
   alAbrir,
   size = 'default',
+  activa = true,
 }: {
+  /** false: el local aún no tiene Factus; se puede ver todo pero no enviar */
+  activa?: boolean;
   ventaId: number;
   /** Para buscar entre los clientes guardados del local */
   restauranteId?: number;
@@ -235,10 +238,15 @@ export function FacturarVenta({
           </div>
         )}
 
+        {!activa && (
+          <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+            Este local todavía no tiene la facturación electrónica conectada (falta la cuenta de Factus). Puedes revisar todo, pero no se envía a la DIAN.
+          </p>
+        )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
         <DialogFooter>
-          <Button type="button" onClick={emitir} disabled={enviando}>
+          <Button type="button" onClick={emitir} disabled={enviando || !activa}>
             {enviando && <Loader2 className="size-4 animate-spin" />}
             {enviando ? 'Enviando a la DIAN…' : 'Emitir factura'}
           </Button>

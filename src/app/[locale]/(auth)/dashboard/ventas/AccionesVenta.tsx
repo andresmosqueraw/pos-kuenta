@@ -104,7 +104,7 @@ export function AnularVenta({ ventaId, total, facturada }: { ventaId: number; to
 }
 
 /** Una factura electrónica a consumidor final con todas las ventas del día que no se facturaron. */
-export function FacturaGlobal({ restauranteId, dia, ventas, total }: { restauranteId: number; dia: string; ventas: number; total: number }) {
+export function FacturaGlobal({ restauranteId, dia, ventas, total, activa = true }: { restauranteId: number; dia: string; ventas: number; total: number; activa?: boolean }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +146,7 @@ export function FacturaGlobal({ restauranteId, dia, ventas, total }: { restauran
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="gap-2" disabled={ventas === 0}>
+        <Button type="button" variant="outline" className="gap-2">
           <FileStack className="size-4" />
           Factura global del día
         </Button>
@@ -179,12 +179,17 @@ export function FacturaGlobal({ restauranteId, dia, ventas, total }: { restauran
                 .
               </p>
             )}
+        {!activa && (
+          <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+            Este local todavía no tiene la facturación electrónica conectada (falta la cuenta de Factus). Puedes revisar todo, pero no se envía a la DIAN.
+          </p>
+        )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           {hecha
             ? <Button type="button" onClick={() => setAbierto(false)}>Listo</Button>
             : (
-                <Button type="button" onClick={emitir} disabled={enviando}>
+                <Button type="button" onClick={emitir} disabled={enviando || !activa || ventas === 0}>
                   {enviando && <Loader2 className="size-4 animate-spin" />}
                   {enviando ? 'Enviando a la DIAN…' : 'Emitir factura global'}
                 </Button>
