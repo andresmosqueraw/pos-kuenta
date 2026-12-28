@@ -300,7 +300,7 @@ export default async function GastosPage({
                           {tipos.map(([tipo, valor]) => (
                             <tr key={tipo} className="border-b last:border-0">
                               <td className="py-1">{nombreCategoria(tipo)}</td>
-                              <td className="py-1 text-right text-xs text-muted-foreground tabular-nums">{total ? `${Math.round((valor / total) * 100)} %` : ''}</td>
+                              <td className="py-1 pl-2 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">{total ? `${Math.round((valor / total) * 100)} %` : ''}</td>
                               <td className="py-1 text-right tabular-nums">{formatearPesos(valor)}</td>
                             </tr>
                           ))}
