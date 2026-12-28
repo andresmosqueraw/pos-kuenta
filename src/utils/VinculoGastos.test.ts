@@ -19,6 +19,7 @@ describe('nombreEnTurno', () => {
   it('no inventa nombre en los pagos generales', () => {
     expect(nombreEnTurno('T. Empleados')).toBeNull();
     expect(nombreEnTurno('Turnos')).toBeNull();
+    expect(nombreEnTurno('T. Empleadas')).toBeNull();
     expect(nombreEnTurno('Turnos martes')).toBeNull();
     expect(nombreEnTurno('Tomate')).toBeNull();
   });

@@ -10,7 +10,7 @@ export function normalizarNombre(texto: string): string {
     .trim();
 }
 
-const GENERICO = /^(?:empleados?|turnos?|martes|lunes|miercoles|jueves|viernes|sabado|domingo|varios)$/;
+const GENERICO = /^(?:emplead[ao]s?|turnos?|martes|lunes|miercoles|jueves|viernes|sabado|domingo|varios)$/;
 
 /**
  * Nombre de la persona en un gasto de turno de la libreta: "T. Adriana" → "Adriana",
