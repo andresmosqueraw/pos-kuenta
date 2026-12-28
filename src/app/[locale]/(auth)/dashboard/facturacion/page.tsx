@@ -40,7 +40,18 @@ export default async function FacturacionPage({ searchParams }: { searchParams: 
   }
 
   const id = seleccionado.id;
-  const db = createAdminClient();
+  let db;
+  try {
+    db = createAdminClient();
+  } catch {
+    return (
+      <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="administrar">
+        <p className="m-6 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+          Falta la variable SUPABASE_SECRET_KEY en Vercel: sin ella el servidor no puede guardar certificados ni enviar a la DIAN.
+        </p>
+      </DashboardShell>
+    );
+  }
   const [{ data: local }, { data: secreto }, { data: numeraciones }, { data: documentos }, estado] = await Promise.all([
     db.from('facturacion_local').select('*').eq('restaurante_id', id).maybeSingle(),
     db.from('facturacion_secreto').select('certificado, software_pin').eq('restaurante_id', id).maybeSingle(),
