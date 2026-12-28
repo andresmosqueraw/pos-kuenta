@@ -98,13 +98,13 @@ function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
     : <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">Conectada con la DIAN a través de Factus.</p>;
 }
 
-/** Mesas agrupadas por zona (las sin zona al final). */
-function zonasDeMesas<T extends { zona: string | null }>(mesas: T[]): [string | null, T[]][] {
+/** Mesas agrupadas por zona, en el orden de sus números (las sin zona al final). */
+function zonasDeMesas<T extends { zona: string | null; numero_mesa: number }>(mesas: T[]): [string | null, T[]][] {
   const grupos = new Map<string | null, T[]>();
   for (const m of mesas) {
     grupos.set(m.zona, [...(grupos.get(m.zona) ?? []), m]);
   }
-  return [...grupos.entries()].sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
+  return [...grupos.entries()].sort(([a, ma], [b, mb]) => (a === null ? 1 : b === null ? -1 : Math.min(...ma.map(m => m.numero_mesa)) - Math.min(...mb.map(m => m.numero_mesa))));
 }
 
 export default async function AdministrarPage({

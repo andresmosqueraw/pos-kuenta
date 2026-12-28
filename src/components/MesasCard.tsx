@@ -91,7 +91,7 @@ export function MesasCard({
       const z = m.zona ?? null;
       grupos.set(z, [...(grupos.get(z) ?? []), m]);
     }
-    const lista = [...grupos.entries()].sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b)));
+    const lista = [...grupos.entries()].sort(([a, ma], [b, mb]) => (a === null ? 1 : b === null ? -1 : Math.min(...ma.map(m => m.numero_mesa)) - Math.min(...mb.map(m => m.numero_mesa))));
     return lista.some(([z]) => z !== null) ? lista : [];
   }, [mesasFiltradas]);
 
