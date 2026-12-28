@@ -1,7 +1,7 @@
 'use client';
 
 import type { CategoriaAdmin } from '@/services/menu-admin.service';
-import { LayoutList } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { CategoriaForm } from '@/app/[locale]/(auth)/dashboard/administrar/AdminForms';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -12,9 +12,10 @@ export function GestionCategorias({ restauranteId, categorias }: { restauranteId
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <LayoutList className="size-4" />
-          Categorías
+        {/* Mismo estilo que los botones de categoría de la barra de abajo */}
+        <Button variant="ghost" className="h-auto shrink-0 flex-col gap-1 border border-dashed border-muted bg-transparent px-5 py-2 text-muted-foreground hover:border-muted-foreground hover:bg-transparent hover:text-foreground">
+          <Pencil className="size-5" />
+          <span className="text-sm whitespace-nowrap">Editar categorías</span>
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 sm:max-w-xl">

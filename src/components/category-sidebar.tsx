@@ -91,7 +91,11 @@ export default function CategorySidebar({
   selectedCategory,
   onSelectCategory,
   categorias = EMPTY_CATEGORIAS,
-}: CategorySidebarProps) {
+  accion,
+}: CategorySidebarProps & {
+  /** Al final de la barra: «Editar categorías» (solo administradores) */
+  accion?: React.ReactNode;
+}) {
   // Construir lista de categorías dinámicamente
   const categoriasMostradas = useMemo(() => {
     if (categorias.length === 0) {
@@ -132,6 +136,7 @@ export default function CategorySidebar({
               </Button>
             );
           })}
+          {accion}
         </div>
       </div>
     </nav>

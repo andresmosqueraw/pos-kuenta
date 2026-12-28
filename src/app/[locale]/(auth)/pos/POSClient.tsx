@@ -123,7 +123,6 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {gestion && <GestionCategorias restauranteId={gestion.restauranteId} categorias={gestion.categorias} />}
               {gestion && <GestionProductos {...gestion} />}
               <div className="relative w-64">
                 <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />
@@ -150,6 +149,7 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
           categorias={categorias}
+          accion={gestion ? <GestionCategorias restauranteId={gestion.restauranteId} categorias={gestion.categorias} /> : undefined}
         />
       </main>
 

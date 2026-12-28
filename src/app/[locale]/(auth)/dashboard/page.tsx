@@ -6,7 +6,6 @@ import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { getDatosCajaRapida } from '@/services/caja-rapida.service';
 import { getCajaAbierta } from '@/services/caja.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
-import { getMenuAdmin } from '@/services/menu-admin.service';
 import {
   getDomiciliosConCarritoActivo,
   getDomiciliosConRelaciones,
@@ -30,15 +29,13 @@ export default async function Page({
   }
 
   // Solo se cargan datos del local elegido, y solo si el usuario tiene acceso a él
-  const esAdmin = seleccionado.rol === 'admin';
-  const [mesas, domicilios, mesasConCarrito, domiciliosConCarrito, caja, suscripcion, menu] = await Promise.all([
+  const [mesas, domicilios, mesasConCarrito, domiciliosConCarrito, caja, suscripcion] = await Promise.all([
     getMesasByRestaurante(seleccionado.id),
     getDomiciliosConRelaciones(seleccionado.id),
     getMesasConCarritoActivo(seleccionado.id),
     getDomiciliosConCarritoActivo(seleccionado.id),
     getCajaAbierta(seleccionado.id),
     getResumenSuscripcion(seleccionado.id),
-    esAdmin ? getMenuAdmin(seleccionado.id) : Promise.resolve(null),
   ]);
 
   const datosCaja = await getDatosCajaRapida(seleccionado.id, caja);
@@ -60,7 +57,7 @@ export default async function Page({
         domiciliosConCarrito={domiciliosConCarrito}
         cajaLista={!!caja && !estadoCaja(caja).vencida}
         restauranteId={seleccionado.id}
-        menu={menu}
+        esAdmin={seleccionado.rol === 'admin'}
         generadoEn={marcaDeTiempo()}
       />
     </DashboardShell>

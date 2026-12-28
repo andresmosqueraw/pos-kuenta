@@ -137,11 +137,11 @@ export default async function AdministrarPage({
 
         {nuevo === '1' && (
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm">
-            ¡Local creado! Las mesas, categorías y productos se arreglan en
+            ¡Local creado! En
             {' '}
             <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium underline underline-offset-4">Punto de venta</Link>
             {' '}
-            con los botones «Editar mesas», «Categorías» y «Productos». Cuando termines, abre la caja y empieza a vender.
+            arregla las mesas con «Editar mesas». Al abrir una mesa, en la pantalla de venta, están «Productos» arriba y «Editar categorías» en la barra de abajo. Cuando termines, abre la caja y empieza a vender.
           </div>
         )}
         <SuscripcionBanner resumen={resumen} restauranteId={seleccionado.id} ocultarEnlace />

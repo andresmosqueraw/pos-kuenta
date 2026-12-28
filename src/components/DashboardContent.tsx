@@ -1,6 +1,5 @@
 'use client';
 
-import type { CategoriaAdmin, ProductoAdmin } from '@/services/menu-admin.service';
 import type { DomicilioConRestaurantes } from '@/services/restaurante.service';
 import type { Mesa } from '@/types/database';
 import { useRouter } from 'next/navigation';
@@ -21,11 +20,11 @@ export function DashboardContent({
   domiciliosConCarrito,
   cajaLista = true,
   restauranteId,
-  menu = null,
+  esAdmin = false,
   generadoEn,
 }: {
-  /** Solo para administradores: editar mesas, categorías y productos */
-  menu?: { categorias: CategoriaAdmin[]; productos: ProductoAdmin[] } | null;
+  /** Los administradores ven «Editar mesas» */
+  esAdmin?: boolean;
   todasLasMesas: Mesa[];
   todosLosDomicilios: DomicilioConRestaurantes[];
   mesasConCarrito: number[];
@@ -130,7 +129,7 @@ export function DashboardContent({
       </div>
 
       <div className="flex flex-col gap-6">
-        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} editar={menu ? { mesas: todasLasMesas, restauranteId, ...menu } : undefined} />
+        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} editar={esAdmin ? { mesas: todasLasMesas, restauranteId } : undefined} />
         {MOSTRAR_DOMICILIOS && (
           <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
         )}
