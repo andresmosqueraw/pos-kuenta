@@ -5,7 +5,7 @@ import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { factusConfigurado, factusEsPrueba } from '@/libs/Factus';
+import { estadoFacturacion } from '@/libs/facturacion';
 import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { sincronizarPreapproval } from '@/services/suscripcion-mp.service';
@@ -68,17 +68,25 @@ function valorImpuesto(r: { impuesto_codigo?: string | null; impuesto_tarifa?: n
   return 'ninguno';
 }
 
-function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
-  if (!factusConfigurado(restauranteId)) {
-    return (
-      <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
-        Sin conectar. Falta la cuenta de Factus de este local (proveedor autorizado por la DIAN).
-      </p>
-    );
+async function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
+  const estado = await estadoFacturacion(restauranteId);
+  const via = estado.proveedor === 'dian' ? 'directo con la DIAN' : 'con la DIAN a través de Factus';
+  let aviso;
+  if (!estado.conectada) {
+    aviso = <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{`Sin conectar (${estado.proveedor === 'dian' ? 'DIAN directo' : 'Factus'}). Completa la configuración del local.`}</p>;
+  } else if (estado.prueba) {
+    aviso = <p className="rounded-md border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-sm">{`Conectada ${via} en modo de prueba: las facturas no tienen validez ante la DIAN.`}</p>;
+  } else {
+    aviso = <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">{`Conectada ${via}.`}</p>;
   }
-  return factusEsPrueba()
-    ? <p className="rounded-md border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-sm">Conectada en modo de prueba: las facturas no tienen validez ante la DIAN.</p>
-    : <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">Conectada con la DIAN a través de Factus.</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      {aviso}
+      <Link href={`/dashboard/facturacion?restauranteId=${restauranteId}`} className="text-sm underline underline-offset-4">
+        Configurar facturación electrónica (DIAN directo o Factus)
+      </Link>
+    </div>
+  );
 }
 
 export default async function AdministrarPage({

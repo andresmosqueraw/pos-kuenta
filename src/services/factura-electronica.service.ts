@@ -1,8 +1,8 @@
 import type { ClienteFactura, ImpuestoLocal, TipoDocumento } from '@/utils/FacturaElectronica';
-import { emitirFacturaFactus, emitirNotaCreditoFactus, factusConfigurado, factusEsPrueba, rangoFactus } from '@/libs/Factus';
+import { emitirFactura, emitirNotaCredito, estadoFacturacion } from '@/libs/facturacion';
 import { createClient } from '@/libs/supabase/server';
 import { mensajeErrorCaja } from '@/services/caja.service';
-import { armarFactura, armarNotaCredito, validarCliente } from '@/utils/FacturaElectronica';
+import { validarCliente } from '@/utils/FacturaElectronica';
 
 export type FacturaDeVenta = {
   venta_id: number;
@@ -12,6 +12,8 @@ export type FacturaDeVenta = {
   creado_en: string;
   /** La venta va dentro de una factura global del día */
   global?: boolean;
+  /** pendiente: firmada, esperando la respuesta de la DIAN */
+  estado?: 'emitida' | 'pendiente';
 };
 
 export type NotaCreditoDeVenta = {
@@ -49,6 +51,8 @@ type FilaFactura = {
 type Detalle = { producto_id: number | null; nombre_producto: string; cantidad: number; precio_unitario: number | string };
 
 const COLUMNAS_FACTURA = 'id, venta_id, tipo, numero, cufe, url_publica, cliente, creado_en';
+const VIGENTES = ['emitida', 'pendiente'];
+const NO_CONECTADA = 'La facturación electrónica de este local todavía no está conectada.';
 
 type LocalFactura = { impuesto_codigo: '01' | '04' | null; impuesto_tarifa: number | string; municipio_codigo: string };
 
@@ -73,8 +77,8 @@ export async function getFacturasDeVentas(ventaIds: number[]): Promise<Record<nu
   }
   const supabase = await createClient();
   const [propias, globales] = await Promise.all([
-    supabase.from('factura_electronica').select('venta_id, numero, cufe, url_publica, creado_en').eq('estado', 'emitida').in('venta_id', ventaIds),
-    supabase.from('factura_global_venta').select('venta_id, factura:factura_id (numero, cufe, url_publica, creado_en)').in('venta_id', ventaIds),
+    supabase.from('factura_electronica').select('venta_id, numero, cufe, url_publica, creado_en, estado').in('estado', VIGENTES).in('venta_id', ventaIds),
+    supabase.from('factura_global_venta').select('venta_id, factura:factura_id (numero, cufe, url_publica, creado_en, estado)').in('venta_id', ventaIds),
   ]);
   if (propias.error || globales.error) {
     console.error('❌ [getFacturasDeVentas]', propias.error ?? globales.error);
@@ -101,7 +105,7 @@ export async function getNotasDeVentas(ventaIds: number[]): Promise<Record<numbe
   const { data, error } = await supabase
     .from('nota_credito')
     .select('venta_id, numero, url_publica, creado_en')
-    .eq('estado', 'emitida')
+    .in('estado', VIGENTES)
     .in('venta_id', ventaIds);
   if (error) {
     console.error('❌ [getNotasDeVentas]', error);
@@ -170,13 +174,14 @@ export async function facturarVenta(ventaId: number, cliente: ClienteFactura): P
     return { ok: false, error: 'Esta venta está anulada.' };
   }
 
+  const conexion = await estadoFacturacion(venta.restaurante_id);
   const previa = (await getFacturasDeVentas([ventaId]))[ventaId];
   if (previa) {
-    return { ok: true, factura: previa, prueba: factusEsPrueba() };
+    return { ok: true, factura: previa, prueba: conexion.prueba };
   }
 
-  if (!factusConfigurado(venta.restaurante_id)) {
-    return { ok: false, error: 'La facturación electrónica de este local todavía no está conectada con Factus.' };
+  if (!conexion.conectada) {
+    return { ok: false, error: NO_CONECTADA };
   }
 
   const { impuesto, municipio } = await datosLocal(supabase, venta.restaurante_id);
@@ -185,28 +190,29 @@ export async function facturarVenta(ventaId: number, cliente: ClienteFactura): P
     return { ok: false, error: 'La venta no tiene productos para facturar.' };
   }
 
-  const factura = armarFactura({
-    // Único por intento: si uno falla, el siguiente no choca con el anterior en Factus
-    referencia: `V${ventaId}-${Date.now().toString(36)}`,
-    cliente,
-    impuesto,
-    metodoPago: venta.metodo_pago,
-    municipio,
-    rangoId: rangoFactus(venta.restaurante_id),
-    items: itemsDe(detalle),
-  });
-
+  const items = itemsDe(detalle);
   await guardarCliente(supabase, venta.restaurante_id, cliente);
 
   try {
-    const emitida = await emitirFacturaFactus(venta.restaurante_id, factura);
+    const emitida = await emitirFactura(venta.restaurante_id, {
+      // Único por intento: si uno falla, el siguiente no choca con el anterior en Factus
+      referencia: `V${ventaId}-${Date.now().toString(36)}`,
+      cliente,
+      impuesto,
+      pagos: [{ metodo: venta.metodo_pago, monto: items.reduce((s, i) => s + i.cantidad * i.precioUnitario, 0) }],
+      municipio,
+      items,
+      total: Number(venta.total),
+    });
     const { data: guardada, error } = await supabase
       .from('factura_electronica')
       .insert({
         venta_id: ventaId,
         restaurante_id: venta.restaurante_id,
         tipo: 'venta',
-        estado: 'emitida',
+        estado: emitida.estado,
+        proveedor: emitida.proveedor,
+        documento_dian_id: emitida.documentoDianId,
         numero: emitida.numero,
         cufe: emitida.cufe,
         url_publica: emitida.urlPublica,
@@ -214,14 +220,14 @@ export async function facturarVenta(ventaId: number, cliente: ClienteFactura): P
         cliente,
         total: venta.total, // lo cobrado; Factus da el total sin el redondeo de centavos
       })
-      .select('venta_id, numero, cufe, url_publica, creado_en')
+      .select('venta_id, numero, cufe, url_publica, creado_en, estado')
       .single();
     if (error) {
       console.error('❌ [facturarVenta] guardar', error);
-      // La DIAN ya la aceptó: se muestra aunque no se haya podido guardar aquí
-      return { ok: true, prueba: factusEsPrueba(), factura: { venta_id: ventaId, numero: emitida.numero, cufe: emitida.cufe, url_publica: emitida.urlPublica, creado_en: new Date().toISOString() } };
+      // La DIAN ya la tiene: se muestra aunque no se haya podido guardar aquí
+      return { ok: true, prueba: conexion.prueba, factura: { venta_id: ventaId, numero: emitida.numero, cufe: emitida.cufe, url_publica: emitida.urlPublica, creado_en: new Date().toISOString(), estado: emitida.estado } };
     }
-    return { ok: true, factura: guardada as FacturaDeVenta, prueba: factusEsPrueba() };
+    return { ok: true, factura: guardada as FacturaDeVenta, prueba: conexion.prueba };
   } catch (e) {
     const mensaje = e instanceof Error ? e.message : 'No se pudo emitir la factura.';
     await supabase.from('factura_electronica').insert({
@@ -229,6 +235,7 @@ export async function facturarVenta(ventaId: number, cliente: ClienteFactura): P
       restaurante_id: venta.restaurante_id,
       tipo: 'venta',
       estado: 'error',
+      proveedor: conexion.proveedor,
       cliente,
       total: venta.total,
       error: mensaje,
@@ -256,13 +263,14 @@ export async function getPendientesFacturaGlobal(restauranteId: number, dia: str
 }
 
 export type ResultadoFacturaGlobal
-  = | { ok: true; numero: string; url_publica: string | null; ventas: number; total: number; prueba: boolean }
+  = | { ok: true; numero: string; url_publica: string | null; ventas: number; total: number; prueba: boolean; pendiente: boolean }
     | { ok: false; error: string };
 
 /** Una sola factura a consumidor final con todas las ventas del día que no se facturaron. */
 export async function facturaGlobalDelDia(restauranteId: number, dia: string): Promise<ResultadoFacturaGlobal> {
-  if (!factusConfigurado(restauranteId)) {
-    return { ok: false, error: 'La facturación electrónica de este local todavía no está conectada con Factus.' };
+  const conexion = await estadoFacturacion(restauranteId);
+  if (!conexion.conectada) {
+    return { ok: false, error: NO_CONECTADA };
   }
   const pendientes = await getPendientesFacturaGlobal(restauranteId, dia);
   if (!pendientes) {
@@ -275,24 +283,21 @@ export async function facturaGlobalDelDia(restauranteId: number, dia: string): P
   const supabase = await createClient();
   const { impuesto, municipio } = await datosLocal(supabase, restauranteId);
   const cliente: ClienteFactura = { tipo: 'consumidor_final' };
-  const factura = armarFactura({
-    referencia: `G${restauranteId}-${dia}-${Date.now().toString(36)}`,
-    cliente,
-    impuesto,
-    metodoPago: 'efectivo',
-    pagos: Object.entries(pendientes.por_metodo).map(([metodo, monto]) => ({ metodo, monto: Number(monto) })),
-    municipio,
-    rangoId: rangoFactus(restauranteId),
-    observacion: `Ventas del día ${dia} (${pendientes.ventas.length} ventas)`,
-    items: pendientes.items.map(i => ({ productoId: i.producto_id, nombre: i.nombre, cantidad: Number(i.cantidad), precioUnitario: Number(i.precio) })),
-  });
-
   let emitida;
   try {
-    emitida = await emitirFacturaFactus(restauranteId, factura);
+    emitida = await emitirFactura(restauranteId, {
+      referencia: `G${restauranteId}-${dia}-${Date.now().toString(36)}`,
+      cliente,
+      impuesto,
+      pagos: Object.entries(pendientes.por_metodo).map(([metodo, monto]) => ({ metodo, monto: Number(monto) })),
+      municipio,
+      observacion: `Ventas del día ${dia} (${pendientes.ventas.length} ventas)`,
+      items: pendientes.items.map(i => ({ productoId: i.producto_id, nombre: i.nombre, cantidad: Number(i.cantidad), precioUnitario: Number(i.precio) })),
+      total: Number(pendientes.total),
+    });
   } catch (e) {
     const mensaje = e instanceof Error ? e.message : 'No se pudo emitir la factura.';
-    await supabase.from('factura_electronica').insert({ restaurante_id: restauranteId, tipo: 'global', dia, estado: 'error', cliente, total: pendientes.total, error: mensaje });
+    await supabase.from('factura_electronica').insert({ restaurante_id: restauranteId, tipo: 'global', dia, estado: 'error', proveedor: conexion.proveedor, cliente, total: pendientes.total, error: mensaje });
     return { ok: false, error: mensaje };
   }
 
@@ -302,7 +307,9 @@ export async function facturaGlobalDelDia(restauranteId: number, dia: string): P
       restaurante_id: restauranteId,
       tipo: 'global',
       dia,
-      estado: 'emitida',
+      estado: emitida.estado,
+      proveedor: emitida.proveedor,
+      documento_dian_id: emitida.documentoDianId,
       numero: emitida.numero,
       cufe: emitida.cufe,
       url_publica: emitida.urlPublica,
@@ -322,7 +329,7 @@ export async function facturaGlobalDelDia(restauranteId: number, dia: string): P
       console.error('❌ [facturaGlobalDelDia] ventas', errorVentas);
     }
   }
-  return { ok: true, numero: emitida.numero, url_publica: emitida.urlPublica, ventas: pendientes.ventas.length, total: Number(pendientes.total), prueba: factusEsPrueba() };
+  return { ok: true, numero: emitida.numero, url_publica: emitida.urlPublica, ventas: pendientes.ventas.length, total: Number(pendientes.total), prueba: conexion.prueba, pendiente: emitida.estado === 'pendiente' };
 }
 
 async function facturaQueCubre(supabase: Supabase, ventaId: number): Promise<FilaFactura | null> {
@@ -330,7 +337,7 @@ async function facturaQueCubre(supabase: Supabase, ventaId: number): Promise<Fil
     .from('factura_electronica')
     .select(COLUMNAS_FACTURA)
     .eq('venta_id', ventaId)
-    .eq('estado', 'emitida')
+    .in('estado', VIGENTES)
     .maybeSingle();
   if (propia) {
     return propia as FilaFactura;
@@ -381,41 +388,43 @@ export async function anularVenta(ventaId: number, motivo: string): Promise<Resu
   }
 
   let notaCredito: string | null = null;
+  const conexion = await estadoFacturacion(venta.restaurante_id);
   const factura = await facturaQueCubre(supabase, ventaId);
   if (factura) {
     const { data: notaPrevia } = await supabase
       .from('nota_credito')
       .select('numero')
       .eq('venta_id', ventaId)
-      .eq('estado', 'emitida')
+      .in('estado', VIGENTES)
       .maybeSingle();
     notaCredito = notaPrevia?.numero ?? null;
     if (!notaPrevia) {
-      if (!factusConfigurado(venta.restaurante_id)) {
+      if (!conexion.conectada) {
         return { ok: false, error: 'Esta venta tiene factura electrónica y la facturación del local no está conectada para hacer la nota crédito.' };
       }
       const { impuesto, municipio } = await datosLocal(supabase, venta.restaurante_id);
       const concepto = factura.tipo === 'global' ? '1' : '2';
-      const nota = armarNotaCredito({
-        referencia: `NC${ventaId}-${Date.now().toString(36)}`,
-        numeroFactura: factura.numero ?? '',
-        concepto,
-        cliente: factura.cliente,
-        impuesto,
-        metodoPago: venta.metodo_pago,
-        municipio,
-        rangoId: rangoFactus(venta.restaurante_id, 'nota_credito'),
-        motivo: `Venta #${ventaId} anulada: ${motivoLimpio}`,
-        items: itemsDe((venta.venta_detalle ?? []) as Detalle[]),
-      });
       try {
-        const emitida = await emitirNotaCreditoFactus(venta.restaurante_id, nota);
+        const emitida = await emitirNotaCredito(venta.restaurante_id, {
+          referencia: `NC${ventaId}-${Date.now().toString(36)}`,
+          factura: { numero: factura.numero ?? '', cufe: factura.cufe, fecha: factura.creado_en },
+          concepto,
+          cliente: factura.cliente,
+          impuesto,
+          metodoPago: venta.metodo_pago,
+          municipio,
+          motivo: `Venta #${ventaId} anulada: ${motivoLimpio}`,
+          items: itemsDe((venta.venta_detalle ?? []) as Detalle[]),
+          total: Number(venta.total),
+        });
         notaCredito = emitida.numero;
         const { error } = await supabase.from('nota_credito').insert({
           restaurante_id: venta.restaurante_id,
           venta_id: ventaId,
           factura_id: factura.id,
-          estado: 'emitida',
+          estado: emitida.estado,
+          proveedor: emitida.proveedor,
+          documento_dian_id: emitida.documentoDianId,
           concepto,
           motivo: motivoLimpio,
           numero: emitida.numero,
@@ -426,7 +435,7 @@ export async function anularVenta(ventaId: number, motivo: string): Promise<Resu
         });
         if (error) {
           console.error('❌ [anularVenta] guardar nota', error);
-          return { ok: false, error: `La DIAN aceptó la nota crédito ${emitida.numero}, pero no se pudo guardar. Avísale a soporte antes de reintentar.` };
+          return { ok: false, error: `La DIAN tiene la nota crédito ${emitida.numero}, pero no se pudo guardar. Avísale a soporte antes de reintentar.` };
         }
       } catch (e) {
         const mensaje = e instanceof Error ? e.message : 'No se pudo emitir la nota crédito.';
@@ -450,5 +459,5 @@ export async function anularVenta(ventaId: number, motivo: string): Promise<Resu
     console.error('❌ [anularVenta]', error);
     return { ok: false, error: mensajeErrorCaja(error.message) };
   }
-  return { ok: true, notaCredito, prueba: factusEsPrueba() };
+  return { ok: true, notaCredito, prueba: conexion.prueba };
 }

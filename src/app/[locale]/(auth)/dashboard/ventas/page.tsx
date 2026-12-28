@@ -7,7 +7,7 @@ import { FacturaEmitida, FacturarVenta } from '@/components/FacturarVenta';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { factusConfigurado } from '@/libs/Factus';
+import { estadoFacturacion } from '@/libs/facturacion';
 import { getFacturasDeVentas, getNotasDeVentas, getPendientesFacturaGlobal } from '@/services/factura-electronica.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getVentasDelDia } from '@/services/ventas.service';
@@ -218,7 +218,7 @@ export default async function VentasPage({
   const pagina = Math.min(paginas, Math.max(1, Math.floor(Number(paginaParam)) || 1));
   const desde = (pagina - 1) * POR_PAGINA;
   const ventasPagina = datos?.ventas.slice(desde, desde + POR_PAGINA) ?? [];
-  const facturacion = factusConfigurado(seleccionado.id);
+  const facturacion = (await estadoFacturacion(seleccionado.id)).conectada;
   const idsPagina = ventasPagina.map(v => v.id);
   const [facturas, notas, pendientesGlobal] = await Promise.all([
     getFacturasDeVentas(idsPagina),

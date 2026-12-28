@@ -19,6 +19,7 @@ export function FacturaEmitida({ factura, className }: { factura: FacturaDeVenta
     <span className={cn('inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400', className)}>
       <FileCheck2 className="size-4 shrink-0" />
       <span>{`${factura.global ? 'Incluida en la factura global' : 'Factura electrónica'} ${factura.numero ?? ''}`}</span>
+      {factura.estado === 'pendiente' && <span className="text-xs text-amber-700 dark:text-amber-400">(enviándose a la DIAN)</span>}
       {factura.url_publica && (
         <a href={factura.url_publica} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-4">
           Ver
@@ -63,7 +64,7 @@ export function FacturarVenta({
   size = 'default',
   activa = true,
 }: {
-  /** false: el local aún no tiene Factus; se puede ver todo pero no enviar */
+  /** false: el local aún no tiene la facturación conectada; se puede ver todo pero no enviar */
   activa?: boolean;
   ventaId: number;
   /** Para buscar entre los clientes guardados del local */

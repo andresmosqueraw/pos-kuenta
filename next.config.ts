@@ -17,6 +17,8 @@ const baseConfig: NextConfig = {
       { source: '/ingest/:path*', destination: 'https://us.i.posthog.com/:path*' },
     ];
   },
+  // Firma XML de la DIAN (node-forge, xadesjs): se cargan tal cual en el servidor
+  serverExternalPackages: ['@dian-kit/core', '@dian-kit/sdk-node', 'xadesjs', 'xmldsigjs', 'xml-core', 'node-forge'],
   skipTrailingSlashRedirect: true,
   reactStrictMode: true,
   reactCompiler: true,
