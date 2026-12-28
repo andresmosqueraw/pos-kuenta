@@ -4,6 +4,7 @@ import type { Tema } from '@/utils/Tema';
 import { ChevronsUpDown, LogOut, Moon, Plus, Settings, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import posthog from 'posthog-js';
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -40,6 +41,7 @@ export function CuentaMenu({ email }: { email?: string }) {
   const cerrarSesion = async () => {
     setSaliendo(true);
     await createClient().auth.signOut();
+    posthog.reset();
     router.replace('/');
     router.refresh();
   };

@@ -3,6 +3,7 @@
 import type { CategoriaGasto } from '@/utils/CategoriaGasto';
 import type { CierreLeido, TurnoLeido } from '@/utils/LecturaGastos';
 import { revalidatePath } from 'next/cache';
+import { registrarEvento } from '@/libs/PostHogServer';
 import { createClient } from '@/libs/supabase/server';
 import { tieneAccesoRestaurante } from '@/services/acceso.service';
 import { adivinarCategoria, esCategoria } from '@/utils/CategoriaGasto';
@@ -52,6 +53,7 @@ export async function guardarImportacionAction(
   }
   revalidar();
   const r = data as { gastos: number; dias: number; reemplazados?: number };
+  await registrarEvento(tipo === 'libreta' ? 'libreta importada' : 'factura de proveedor importada', restauranteId, { dias: r.dias, gastos: r.gastos });
   return { gastos: r.gastos, dias: r.dias, reemplazados: r.reemplazados ?? 0 };
 }
 

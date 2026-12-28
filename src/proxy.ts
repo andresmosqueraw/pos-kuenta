@@ -82,7 +82,7 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
   // Match all pathnames except for
-  // - … if they start with `/_next`, `/_vercel` or `monitoring`
+  // - … if they start with `/_next`, `/_vercel` or `ingest` (PostHog)
   // - … the ones containing a dot (e.g. `favicon.ico`)
-  matcher: ['/api/:path*', '/((?!api|_next|_vercel|monitoring|.*\\..*).*)'],
+  matcher: ['/api/:path*', '/((?!api|_next|_vercel|ingest|.*\\..*).*)'],
 };

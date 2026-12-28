@@ -1,43 +1,21 @@
-// This file configures the initialization of Sentry on the client.
-// The added config here will be used whenever a users loads a page in their browser.
-// https://docs.sentry.io/platforms/javascript/guides/nextjs/
-import * as Sentry from '@sentry/nextjs';
+// PostHog en el navegador: analítica, grabaciones de sesión y errores.
+// https://posthog.com/docs/libraries/next-js
+import posthog from 'posthog-js';
 
-if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
-  Sentry.init({
-    dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 
-    // Add optional integrations for additional features
-    integrations: [
-      Sentry.replayIntegration(),
-      Sentry.consoleLoggingIntegration(),
-      Sentry.browserTracingIntegration(),
-
-      ...(process.env.NODE_ENV === 'development'
-        ? [Sentry.spotlightBrowserIntegration()]
-        : []),
-    ],
-
-    // Adds request headers and IP for users, for more info visit
-    sendDefaultPii: true,
-
-    // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-    tracesSampleRate: 1,
-
-    // Define how likely Replay events are sampled.
-    // This sets the sample rate to be 10%. You may want this to be 100% while
-    // in development and sample at a lower rate in production
-    replaysSessionSampleRate: 0.1,
-
-    // Define how likely Replay events are sampled when an error occurs.
-    replaysOnErrorSampleRate: 1.0,
-
-    // Enable logs to be sent to Sentry
-    enableLogs: true,
-
-    // Setting this option to true will print useful information to the console while you're setting up Sentry.
-    debug: false,
+if (token && process.env.NODE_ENV === 'production') {
+  posthog.init(token, {
+    // Pasa por /ingest (rewrite en next.config.ts) para que no lo bloqueen
+    api_host: '/ingest',
+    ui_host: 'https://us.posthog.com',
+    defaults: '2026-08-30',
+    capture_exceptions: true,
+    // Solo se crean perfiles de personas que inician sesión
+    person_profiles: 'identified_only',
+    session_recording: {
+      // El POS maneja nombres, NIT, teléfonos y montos de clientes: no se graba lo que se escribe
+      maskAllInputs: true,
+    },
   });
 }
-
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

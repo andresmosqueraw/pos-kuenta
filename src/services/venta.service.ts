@@ -1,3 +1,4 @@
+import { registrarEvento } from '@/libs/PostHogServer';
 import { createClient } from '@/libs/supabase/server';
 import { mensajeErrorCaja } from '@/services/caja.service';
 
@@ -39,5 +40,6 @@ export async function crearVenta(data: CrearVentaData) {
     throw new Error('Error al crear la venta');
   }
 
+  await registrarEvento('venta cobrada', data.restauranteId, { metodo_pago: data.metodoPago, tipo_pedido: data.tipoDePedido });
   return { success: true, venta: venta as Record<string, unknown> };
 }

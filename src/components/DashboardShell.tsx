@@ -2,9 +2,11 @@ import type { SeccionDashboard } from '@/components/app-sidebar';
 import type { RestauranteConRol } from '@/types/database';
 import { AppSidebar, tituloSeccion } from '@/components/app-sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
+import { IdentificarPostHog } from '@/components/IdentificarPostHog';
 import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { RestaurantProvider } from '@/contexts/RestaurantContext';
+import { getClaimsActuales } from '@/libs/supabase/server';
 import { getEmailActual } from '@/services/local-seleccionado';
 import { marcaDeTiempo } from '@/utils/Tiempo';
 
@@ -23,9 +25,14 @@ export async function DashboardShell({
   children: React.ReactNode;
 }) {
   const email = await getEmailActual();
+  const usuarioId = (await getClaimsActuales())?.sub as string | undefined;
   return (
     <RestaurantProvider defaultRestaurant={restauranteSeleccionado}>
       <RestaurantUrlSync restaurantes={restaurantes} />
+      <IdentificarPostHog
+        usuarioId={usuarioId}
+        local={restauranteSeleccionado ? { id: restauranteSeleccionado.id, nombre: restauranteSeleccionado.nombre, rol: restauranteSeleccionado.rol } : undefined}
+      />
       <SidebarProvider defaultOpen={false}>
         <AppSidebar
           restaurantes={restaurantes}

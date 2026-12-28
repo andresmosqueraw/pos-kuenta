@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { registrarEvento } from '@/libs/PostHogServer';
 import { createClient } from '@/libs/supabase/server';
 import { tieneAccesoRestaurante } from '@/services/acceso.service';
 import { mensajeErrorCaja } from '@/services/caja.service';
@@ -36,6 +37,7 @@ export async function abrirCajaRapidaAction(restauranteId: number, montoInicial:
   }
 
   revalidarDashboard();
+  await registrarEvento('caja abierta', restauranteId);
   return {};
 }
 
@@ -58,5 +60,7 @@ export async function cerrarCajaRapidaAction(cajaId: number, efectivoContado: nu
   }
 
   revalidarDashboard();
+  const { data: caja } = await supabase.from('caja').select('restaurante_id').eq('id', cajaId).maybeSingle();
+  await registrarEvento('caja cerrada', caja?.restaurante_id ?? null);
   return {};
 }
