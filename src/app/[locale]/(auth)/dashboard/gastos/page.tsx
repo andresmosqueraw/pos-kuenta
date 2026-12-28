@@ -31,7 +31,8 @@ function descuadreLibreta(lista: GastoGuardado[], cierre: CierreLibreta | undefi
   }
   const suma = lista.filter(g => g.origen === 'libreta').reduce((s, g) => s + g.monto, 0);
   const dif = Math.round(suma - Number(cierre.gastos_anotados));
-  return Math.abs(dif) >= 1 ? dif : 0;
+  // Menos de $1.000 suele ser la cajera redondeando: no vale la pena marcarlo
+  return Math.abs(dif) >= 1000 ? dif : 0;
 }
 
 function Dato({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
