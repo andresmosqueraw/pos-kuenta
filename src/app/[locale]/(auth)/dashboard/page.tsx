@@ -57,6 +57,7 @@ export default async function Page({
         domiciliosConCarrito={domiciliosConCarrito}
         cajaLista={!!caja && !estadoCaja(caja).vencida}
         restauranteId={seleccionado.id}
+        esAdmin={seleccionado.rol === 'admin'}
         generadoEn={marcaDeTiempo()}
       />
     </DashboardShell>

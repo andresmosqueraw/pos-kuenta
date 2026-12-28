@@ -7,18 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import {
   activarSuscripcionAction,
   actualizarLocalAction,
-  agregarMesasAction,
-  asignarZonaAction,
-  eliminarMesaAction,
   eliminarProductoAction,
   guardarCategoriaAction,
   guardarImpuestoAction,
   guardarProductoAction,
-  nombrarMesaAction,
 } from './actions';
 import { FotoProducto } from './FotoProducto';
 
@@ -68,99 +63,6 @@ export function DatosLocalForm({ restaurante }: { restaurante: { id: number; nom
       </div>
       <Mensaje state={state} />
       <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Guardar datos'}</Button>
-    </form>
-  );
-}
-
-const SIN_ZONAS: string[] = [];
-
-export function AgregarMesasForm({ restauranteId, zonas = SIN_ZONAS }: { restauranteId: number; zonas?: string[] }) {
-  const [state, action, pending] = useActionState(agregarMesasAction, inicial);
-  return (
-    <form action={action} className="flex flex-wrap items-end gap-2">
-      <input type="hidden" name="restauranteId" value={restauranteId} />
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="cantidadMesas">Agregar mesas</Label>
-        <Input id="cantidadMesas" name="cantidad" type="number" min={1} max={50} defaultValue={1} className="w-24" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="zonaNuevas">
-          Zona
-          {' '}
-          <span className="font-normal text-muted-foreground">(opcional)</span>
-        </Label>
-        <Input id="zonaNuevas" name="zona" list="zonas-local" maxLength={40} placeholder="Ej. Salón, Terraza" className="w-44" />
-      </div>
-      <datalist id="zonas-local">
-        {zonas.map(z => <option key={z} value={z} />)}
-      </datalist>
-      <Button type="submit" disabled={pending}>{pending ? 'Agregando…' : 'Agregar'}</Button>
-      <div className="basis-full"><Mensaje state={state} /></div>
-    </form>
-  );
-}
-
-/** Nombre propio para lo que no es una mesa: «Para llevar 1», «Caja 1», «Barra». */
-export function NombrarMesaForm({ restauranteId }: { restauranteId: number }) {
-  const [state, action, pending] = useActionState(nombrarMesaAction, inicial);
-  return (
-    <form action={action} className="flex flex-wrap items-end gap-2">
-      <input type="hidden" name="restauranteId" value={restauranteId} />
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="nombrarNumero">Número</Label>
-        <Input id="nombrarNumero" name="numero" type="number" min={1} className="w-20" required />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="nombrarNombre">Nombre</Label>
-        <Input id="nombrarNombre" name="nombre" maxLength={40} placeholder="Ej. Para llevar 1 · vacío = Mesa N" className="w-60" />
-      </div>
-      <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Cambiar nombre'}</Button>
-      <p className="basis-full text-xs text-muted-foreground">Para lo que no es una mesa (para llevar, barra, caja): así aparece en la pantalla de venta, el recibo y los reportes.</p>
-      <div className="basis-full"><Mensaje state={state} /></div>
-    </form>
-  );
-}
-
-export function AsignarZonaForm({ restauranteId }: { restauranteId: number }) {
-  const [state, action, pending] = useActionState(asignarZonaAction, inicial);
-  return (
-    <form action={action} className="flex flex-wrap items-end gap-2">
-      <input type="hidden" name="restauranteId" value={restauranteId} />
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="zonaDesde">De la mesa</Label>
-        <Input id="zonaDesde" name="desde" type="number" min={1} className="w-20" required />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="zonaHasta">a la</Label>
-        <Input id="zonaHasta" name="hasta" type="number" min={1} className="w-20" required />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="zonaNombre">Zona</Label>
-        <Input id="zonaNombre" name="zona" list="zonas-local" maxLength={40} placeholder="Vacío = sin zona" className="w-44" />
-      </div>
-      <Button type="submit" variant="outline" disabled={pending}>{pending ? 'Guardando…' : 'Poner en la zona'}</Button>
-      <div className="basis-full"><Mensaje state={state} /></div>
-    </form>
-  );
-}
-
-export function EliminarMesaButton({ mesaId, nombre }: { mesaId: number; nombre: string }) {
-  const [state, action, pending] = useActionState(eliminarMesaAction, inicial);
-  return (
-    <form
-      action={action}
-      onSubmit={(e) => {
-        // eslint-disable-next-line no-alert
-        if (!window.confirm(`¿Eliminar «${nombre}»?`)) {
-          e.preventDefault();
-        }
-      }}
-      className="flex flex-col items-center"
-    >
-      <input type="hidden" name="mesaId" value={mesaId} />
-      <Button type="submit" size="icon" variant="ghost" disabled={pending} aria-label={`Eliminar ${nombre}`} title={state.error ?? `Eliminar ${nombre}`}>
-        <Trash2 className={cn('size-4', state.error && 'text-destructive')} />
-      </Button>
     </form>
   );
 }

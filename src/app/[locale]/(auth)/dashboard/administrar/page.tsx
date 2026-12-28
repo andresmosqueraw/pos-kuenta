@@ -8,32 +8,21 @@ import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { factusConfigurado, factusEsPrueba } from '@/libs/Factus';
 import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
-import { createClient } from '@/libs/supabase/server';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { getMenuAdmin } from '@/services/menu-admin.service';
 import { sincronizarPreapproval } from '@/services/suscripcion-mp.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
-import { nombreMesa } from '@/utils/NombreMesa';
 import {
   ActivarSuscripcionForm,
-  AgregarMesasForm,
-  AsignarZonaForm,
   CategoriaForm,
   DatosLocalForm,
-  EliminarMesaButton,
   ImpuestoForm,
-  NombrarMesaForm,
   ProductoForm,
 } from './AdminForms';
 
 async function getDatosLocal(restauranteId: number) {
-  const supabase = await createClient();
-  const [mesas, menu] = await Promise.all([
-    supabase.from('mesa').select('id, numero_mesa, estado, zona, nombre').eq('restaurante_id', restauranteId).order('numero_mesa'),
-    getMenuAdmin(restauranteId),
-  ]);
-  return { mesas: mesas.data ?? [], ...menu };
+  return getMenuAdmin(restauranteId);
 }
 
 function EstadoSuscripcion({ resumen, local, email }: { resumen: ResumenSuscripcion; local: RestauranteConRol; email?: string }) {
@@ -100,15 +89,6 @@ function EstadoFacturacion({ restauranteId }: { restauranteId: number }) {
     : <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">Conectada con la DIAN a través de Factus.</p>;
 }
 
-/** Mesas agrupadas por zona, en el orden de sus números (las sin zona al final). */
-function zonasDeMesas<T extends { zona: string | null; numero_mesa: number }>(mesas: T[]): [string | null, T[]][] {
-  const grupos = new Map<string | null, T[]>();
-  for (const m of mesas) {
-    grupos.set(m.zona, [...(grupos.get(m.zona) ?? []), m]);
-  }
-  return [...grupos.entries()].sort(([a, ma], [b, mb]) => (a === null ? 1 : b === null ? -1 : Math.min(...ma.map(m => m.numero_mesa)) - Math.min(...mb.map(m => m.numero_mesa))));
-}
-
 export default async function AdministrarPage({
   searchParams,
 }: {
@@ -152,12 +132,11 @@ export default async function AdministrarPage({
     );
   }
 
-  const [{ mesas, categorias, productos }, email] = await Promise.all([
+  const [{ categorias, productos }, email] = await Promise.all([
     getDatosLocal(seleccionado.id),
     getEmailActual(),
   ]);
   const categoriasSelect = categorias.map(c => ({ id: c.id, nombre: c.nombre }));
-  const zonas = [...new Set(mesas.map(m => m.zona).filter((z): z is string => Boolean(z)))].sort();
 
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="administrar">
@@ -170,10 +149,11 @@ export default async function AdministrarPage({
 
         {nuevo === '1' && (
           <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm">
-            ¡Local creado! Agrega tus mesas y productos aquí abajo. Cuando termines, abre la caja y empieza a vender desde
+            ¡Local creado! Agrega tus productos aquí abajo. Las mesas se agregan y se les cambia el nombre en
             {' '}
             <Link href={`/dashboard?restauranteId=${seleccionado.id}`} className="font-medium underline underline-offset-4">Punto de venta</Link>
-            .
+            {' '}
+            con el botón «Editar mesas». Cuando termines, abre la caja y empieza a vender.
           </div>
         )}
         <SuscripcionBanner resumen={resumen} restauranteId={seleccionado.id} ocultarEnlace />
@@ -215,37 +195,6 @@ export default async function AdministrarPage({
             </CardContent>
           </Card>
         </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Mesas</CardTitle>
-            <CardDescription>
-              {mesas.length}
-              {' '}
-              {mesas.length === 1 ? 'mesa' : 'mesas'}
-              . Solo se pueden borrar las que nunca han tenido pedidos.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {zonasDeMesas(mesas).map(([zona, lista]) => (
-              <div key={zona ?? ''} className="flex flex-col gap-2">
-                {zonas.length > 0 && <p className="text-sm font-medium">{zona ?? 'Sin zona'}</p>}
-                <div className="flex flex-wrap gap-2">
-                  {lista.map(m => (
-                    <div key={m.id} className="flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm">
-                      {nombreMesa(m)}
-                      {m.nombre && <span className="text-xs text-muted-foreground">{`(#${m.numero_mesa})`}</span>}
-                      <EliminarMesaButton mesaId={m.id} nombre={nombreMesa(m)} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <AgregarMesasForm restauranteId={seleccionado.id} zonas={zonas} />
-            {mesas.length > 0 && <AsignarZonaForm restauranteId={seleccionado.id} />}
-            {mesas.length > 0 && <NombrarMesaForm restauranteId={seleccionado.id} />}
-          </CardContent>
-        </Card>
 
         <Card>
           <CardHeader>

@@ -6,6 +6,7 @@ import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { pedirCaja } from '@/components/caja/pedirCaja';
+import { EditarPuestos } from '@/components/EditarPuestos';
 import { Input } from '@/components/ui/input';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 import { cn } from '@/lib/utils';
@@ -24,8 +25,11 @@ export function MesasCard({
   mesasConCarrito = EMPTY_ARRAY,
   className,
   cajaLista = true,
+  editar,
 }: {
   mesas: Mesa[];
+  /** Si viene, se muestra «Editar mesas» (solo administradores) */
+  editar?: { mesas: Mesa[]; restauranteId: number };
   mesasConCarrito?: number[];
   cajaLista?: boolean;
   className?: string;
@@ -214,6 +218,7 @@ export function MesasCard({
             className="h-8 w-40 pl-8 text-sm"
           />
         </div>
+        {editar && <EditarPuestos mesas={editar.mesas} restauranteId={editar.restauranteId} />}
       </div>
 
       {zonas.length > 1
