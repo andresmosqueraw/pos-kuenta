@@ -1,11 +1,13 @@
 'use client';
 
+import type { CategoriaGasto } from '@/utils/CategoriaGasto';
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { adivinarCategoria, CATEGORIAS_GASTO } from '@/utils/CategoriaGasto';
 import { agregarGastoAction, editarGastoAction, eliminarGastoAction } from './actions';
 
 export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: number; diaInicial: string }) {
@@ -14,6 +16,7 @@ export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: num
   const [concepto, setConcepto] = useState('');
   const [monto, setMonto] = useState('');
   const [proveedor, setProveedor] = useState('');
+  const [categoria, setCategoria] = useState<CategoriaGasto | ''>('');
   const [error, setError] = useState<string | null>(null);
   const [guardados, setGuardados] = useState(0);
   const [pendiente, startTransition] = useTransition();
@@ -22,13 +25,14 @@ export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: num
     setConcepto('');
     setMonto('');
     setProveedor('');
+    setCategoria('');
     setError(null);
   };
 
   const guardar = (otro: boolean) => {
     const valor = Number(monto.replace(/\D/g, ''));
     startTransition(async () => {
-      const r = await agregarGastoAction(restauranteId, { dia, concepto, monto: valor, proveedor });
+      const r = await agregarGastoAction(restauranteId, { dia, concepto, monto: valor, proveedor, categoria: categoria || undefined });
       if (r.error) {
         setError(r.error);
         return;
@@ -100,6 +104,13 @@ export function AgregarGasto({ restauranteId, diaInicial }: { restauranteId: num
             </Label>
             <Input id="gasto-proveedor" list="lista-proveedores" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="A quién se le pagó" />
           </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="gasto-tipo">Tipo de gasto</Label>
+            <select id="gasto-tipo" value={categoria} onChange={e => setCategoria(e.target.value as CategoriaGasto | '')} className="h-9 rounded-md border bg-transparent px-2 text-sm">
+              <option value="">Según lo que se pagó</option>
+              {CATEGORIAS_GASTO.map(c => <option key={c.valor} value={c.valor}>{c.nombre}</option>)}
+            </select>
+          </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           {guardados > 0 && !error && (
             <p className="text-sm text-emerald-600">
@@ -151,7 +162,7 @@ export function EliminarGasto({ id, concepto }: { id: number; concepto: string }
   );
 }
 
-type GastoEditable = { id: number; dia: string; concepto: string; monto: number; cantidad: number | null; proveedor: string | null };
+type GastoEditable = { id: number; dia: string; concepto: string; monto: number; cantidad: number | null; proveedor: string | null; categoria: CategoriaGasto | null };
 
 export function EditarGasto({ gasto, hoy }: { gasto: GastoEditable; hoy: string }) {
   const [abierto, setAbierto] = useState(false);
@@ -160,6 +171,7 @@ export function EditarGasto({ gasto, hoy }: { gasto: GastoEditable; hoy: string 
   const [monto, setMonto] = useState(String(gasto.monto));
   const [cantidad, setCantidad] = useState(gasto.cantidad == null ? '' : String(gasto.cantidad));
   const [proveedor, setProveedor] = useState(gasto.proveedor ?? '');
+  const [categoria, setCategoria] = useState<CategoriaGasto>(() => gasto.categoria ?? adivinarCategoria(gasto.concepto));
   const [error, setError] = useState<string | null>(null);
   const [pendiente, startTransition] = useTransition();
 
@@ -169,13 +181,14 @@ export function EditarGasto({ gasto, hoy }: { gasto: GastoEditable; hoy: string 
     setMonto(String(gasto.monto));
     setCantidad(gasto.cantidad == null ? '' : String(gasto.cantidad));
     setProveedor(gasto.proveedor ?? '');
+    setCategoria(gasto.categoria ?? adivinarCategoria(gasto.concepto));
     setError(null);
   };
 
   const guardar = () => {
     const cant = cantidad.trim() === '' ? null : Number(cantidad.replace(',', '.'));
     startTransition(async () => {
-      const r = await editarGastoAction(gasto.id, { dia, concepto, monto: Number(monto || 0), cantidad: cant, proveedor });
+      const r = await editarGastoAction(gasto.id, { dia, concepto, monto: Number(monto || 0), cantidad: cant, proveedor, categoria });
       if (r.error) {
         setError(r.error);
         return;
@@ -241,6 +254,12 @@ export function EditarGasto({ gasto, hoy }: { gasto: GastoEditable; hoy: string 
               <Label htmlFor={`editar-proveedor-${gasto.id}`}>Proveedor</Label>
               <Input id={`editar-proveedor-${gasto.id}`} list="lista-proveedores" value={proveedor} onChange={e => setProveedor(e.target.value)} placeholder="(opcional)" />
             </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={`editar-tipo-${gasto.id}`}>Tipo de gasto</Label>
+            <select id={`editar-tipo-${gasto.id}`} value={categoria} onChange={e => setCategoria(e.target.value as CategoriaGasto)} className="h-9 rounded-md border bg-transparent px-2 text-sm">
+              {CATEGORIAS_GASTO.map(c => <option key={c.valor} value={c.valor}>{c.nombre}</option>)}
+            </select>
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <DialogFooter className="gap-2 sm:gap-2">

@@ -2,6 +2,7 @@
 
 import type { DiaParaGuardar } from './actions';
 import type { Vivo } from './LecturaEnVivo';
+import type { CategoriaGasto } from '@/utils/CategoriaGasto';
 import type { CierreLeido, PaginaLeida, Revision, TurnoLeido } from '@/utils/LecturaGastos';
 import type { PaginaImagen } from '@/utils/PaginasDocumento';
 import { AlertTriangle, CheckCircle2, FileUp, ImageIcon, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
@@ -10,6 +11,7 @@ import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { CATEGORIAS_GASTO, nombreCategoria } from '@/utils/CategoriaGasto';
 import { diaTrabajo } from '@/utils/DiaTrabajo';
 import { CAMPOS_CIERRE, fechaValida, revisarDia, sumaGastos } from '@/utils/LecturaGastos';
 import { formatearPesos } from '@/utils/Moneda';
@@ -17,7 +19,7 @@ import { contarPaginas, esPdf, paginasDe } from '@/utils/PaginasDocumento';
 import { guardarImportacionAction } from './actions';
 import { LecturaEnVivo } from './LecturaEnVivo';
 
-type Renglon = { id: number; concepto: string; monto: number | null; cantidad: number | null; dudoso: boolean };
+type Renglon = { id: number; concepto: string; monto: number | null; cantidad: number | null; categoria: CategoriaGasto; dudoso: boolean };
 
 type DiaEditable = {
   clave: number;
@@ -317,7 +319,7 @@ export function ImportarGastos({ restauranteId }: { restauranteId: number }) {
         dia: d.fecha,
         gastos: d.gastos
           .filter(g => g.concepto.trim() && g.monto !== null)
-          .map(g => ({ concepto: g.concepto.trim(), monto: g.monto!, cantidad: g.cantidad, proveedor: tipo === 'factura' ? d.proveedor.trim() || null : null })),
+          .map(g => ({ concepto: g.concepto.trim(), monto: g.monto!, cantidad: g.cantidad, categoria: g.categoria, proveedor: tipo === 'factura' ? d.proveedor.trim() || null : null })),
         // Un día sin totales ni personal (descanso) no guarda cierre
         cierre: (d.cierre && Object.values(d.cierre).some(v => v !== null)) || d.personal.length
           ? { ...(d.cierre ?? Object.fromEntries(CAMPOS_CIERRE.map(c => [c.clave, null])) as CierreLeido), personal: d.personal }
@@ -535,6 +537,11 @@ function TarjetaDia({
   cambiar: (cambio: (d: DiaEditable) => DiaEditable) => void;
 }) {
   const suma = sumaGastos(dia.gastos);
+  const totalesTipo = new Map<CategoriaGasto, number>();
+  for (const g of dia.gastos) {
+    totalesTipo.set(g.categoria, (totalesTipo.get(g.categoria) ?? 0) + (g.monto ?? 0));
+  }
+  const porTipo = [...totalesTipo.entries()].sort((a, b) => b[1] - a[1]);
   const anotado = dia.tipo === 'factura' ? dia.totalFactura : dia.cierre?.gastos_anotados;
   const cambiarRenglon = (id: number, campo: Partial<Renglon>) =>
     cambiar(d => ({ ...d, gastos: d.gastos.map(g => (g.id === id ? { ...g, ...campo, dudoso: false } : g)) }));
@@ -617,6 +624,15 @@ function TarjetaDia({
               className={`w-36 text-right tabular-nums ${g.monto === null ? 'border-red-500' : g.dudoso ? 'border-amber-500 bg-amber-500/10' : ''}`}
               aria-label="Valor"
             />
+            <select
+              value={g.categoria}
+              onChange={e => cambiarRenglon(g.id, { categoria: e.target.value as CategoriaGasto })}
+              className={`h-9 w-44 rounded-md border bg-transparent px-2 text-sm ${g.categoria === 'nomina' ? 'border-sky-500/60' : ''}`}
+              aria-label="Tipo de gasto"
+              title="Tipo de gasto"
+            >
+              {CATEGORIAS_GASTO.map(c => <option key={c.valor} value={c.valor}>{c.nombre}</option>)}
+            </select>
             <Button
               variant="ghost"
               size="icon"
@@ -632,7 +648,7 @@ function TarjetaDia({
             variant="ghost"
             size="sm"
             className="gap-1"
-            onClick={() => cambiar(d => ({ ...d, gastos: [...d.gastos, { id: nuevoId(), concepto: '', monto: null, cantidad: null, dudoso: false }] }))}
+            onClick={() => cambiar(d => ({ ...d, gastos: [...d.gastos, { id: nuevoId(), concepto: '', monto: null, cantidad: null, categoria: d.tipo === 'factura' ? 'proveedor' : (d.gastos.at(-1)?.categoria ?? 'proveedor'), dudoso: false }] }))}
           >
             <Plus className="size-4" />
             Renglón
@@ -649,6 +665,11 @@ function TarjetaDia({
             )}
           </span>
         </div>
+        {porTipo.length > 1 && (
+          <p className="text-right text-xs text-muted-foreground">
+            {porTipo.map(([tipo, total]) => `${nombreCategoria(tipo)} ${formatearPesos(total)}`).join(' · ')}
+          </p>
+        )}
       </div>
 
       {dia.tipo === 'libreta' && (

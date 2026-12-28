@@ -1,3 +1,4 @@
+import type { CategoriaGasto } from '@/utils/CategoriaGasto';
 import { createClient } from '@/libs/supabase/server';
 
 export type GastoGuardado = {
@@ -8,6 +9,7 @@ export type GastoGuardado = {
   cantidad: number | null;
   proveedor: string | null;
   origen: 'manual' | 'libreta' | 'factura' | 'nomina';
+  categoria: CategoriaGasto | null;
 };
 
 export type CierreLibreta = {
@@ -35,7 +37,7 @@ export async function getGastosEntre(restauranteId: number, desde: string, hasta
     for (let pagina = 0; ; pagina++) {
       const { data, error } = await supabase
         .from('gasto')
-        .select('id, dia, concepto, monto, cantidad, proveedor, origen')
+        .select('id, dia, concepto, monto, cantidad, proveedor, origen, categoria')
         .eq('restaurante_id', restauranteId)
         .gte('dia', desde)
         .lt('dia', hasta)

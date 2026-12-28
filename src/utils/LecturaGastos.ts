@@ -1,11 +1,15 @@
 /** Lo que sale de leer una página (libreta diaria o factura de proveedor), y las reglas que lo revisan. */
 
+import type { CategoriaGasto } from '@/utils/CategoriaGasto';
+
 export type TipoDocumento = 'libreta' | 'factura' | 'otro';
 
 export type GastoLeido = {
   concepto: string;
   monto: number | null;
   cantidad: number | null;
+  /** Tipo de gasto: nómina, proveedor, arriendo… */
+  categoria: CategoriaGasto;
   /** El modelo no estaba seguro de leerlo bien. */
   dudoso: boolean;
 };

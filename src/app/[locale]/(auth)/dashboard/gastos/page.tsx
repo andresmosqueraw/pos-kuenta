@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { createClient } from '@/libs/supabase/server';
 import { getGastosEntre } from '@/services/gastos.service';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
+import { nombreCategoria } from '@/utils/CategoriaGasto';
 import { diaTrabajo } from '@/utils/DiaTrabajo';
 import { formatearPesos } from '@/utils/Moneda';
 import { resolverPeriodo } from '@/utils/PeriodoGastos';
@@ -67,6 +68,12 @@ export default async function GastosPage({
     porConcepto.set(clave, (porConcepto.get(clave) ?? 0) + g.monto);
   }
   const top = [...porConcepto.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const porCategoria = new Map<string, number>();
+  for (const g of gastos) {
+    const c = g.categoria ?? '';
+    porCategoria.set(c, (porCategoria.get(c) ?? 0) + g.monto);
+  }
+  const tipos = [...porCategoria.entries()].sort((a, b) => b[1] - a[1]);
   const ventasLibreta = cierres.reduce((s, c) => s + Number(c.venta_total ?? 0), 0);
   const query = (f: string) => `/dashboard/gastos?restauranteId=${seleccionado.id}&periodo=${rango.periodo}&fecha=${f}`;
   const queryPagina = (n: number) => `${query(rango.fecha)}${n > 1 ? `&pagina=${n}` : ''}`;
@@ -167,6 +174,11 @@ export default async function GastosPage({
                                   {g.cantidad ? `${g.cantidad} × ` : ''}
                                   {g.concepto}
                                   {g.proveedor && <span className="text-muted-foreground">{` · ${g.proveedor}`}</span>}
+                                </td>
+                                <td className="py-1 pr-2">
+                                  <span className={`rounded px-1.5 py-0.5 text-xs whitespace-nowrap ${g.categoria === 'nomina' ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400' : 'bg-muted text-muted-foreground'}`}>
+                                    {nombreCategoria(g.categoria)}
+                                  </span>
                                 </td>
                                 <td className="py-1 text-xs text-muted-foreground">{ORIGEN[g.origen]}</td>
                                 <td className="py-1 text-right tabular-nums">{formatearPesos(g.monto)}</td>
@@ -274,27 +286,52 @@ export default async function GastosPage({
             </CardContent>
           </Card>
 
-          <Card className="self-start">
-            <CardHeader>
-              <CardTitle>En qué se gasta más</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {top.length === 0
-                ? <p className="text-sm text-muted-foreground">Sin datos.</p>
-                : (
-                    <table className="w-full text-sm">
-                      <tbody>
-                        {top.map(([concepto, valor]) => (
-                          <tr key={concepto} className="border-b last:border-0">
-                            <td className="py-1 capitalize">{concepto}</td>
-                            <td className="py-1 text-right tabular-nums">{formatearPesos(valor)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-6 self-start">
+            <Card>
+              <CardHeader>
+                <CardTitle>Por tipo de gasto</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {tipos.length === 0
+                  ? <p className="text-sm text-muted-foreground">Sin datos.</p>
+                  : (
+                      <table className="w-full text-sm">
+                        <tbody>
+                          {tipos.map(([tipo, valor]) => (
+                            <tr key={tipo} className="border-b last:border-0">
+                              <td className="py-1">{nombreCategoria(tipo)}</td>
+                              <td className="py-1 text-right text-xs text-muted-foreground tabular-nums">{total ? `${Math.round((valor / total) * 100)} %` : ''}</td>
+                              <td className="py-1 text-right tabular-nums">{formatearPesos(valor)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>En qué se gasta más</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {top.length === 0
+                  ? <p className="text-sm text-muted-foreground">Sin datos.</p>
+                  : (
+                      <table className="w-full text-sm">
+                        <tbody>
+                          {top.map(([concepto, valor]) => (
+                            <tr key={concepto} className="border-b last:border-0">
+                              <td className="py-1 capitalize">{concepto}</td>
+                              <td className="py-1 text-right tabular-nums">{formatearPesos(valor)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </DashboardShell>

@@ -1,14 +1,16 @@
 'use server';
 
+import type { CategoriaGasto } from '@/utils/CategoriaGasto';
 import type { CierreLeido, TurnoLeido } from '@/utils/LecturaGastos';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/libs/supabase/server';
 import { tieneAccesoRestaurante } from '@/services/acceso.service';
+import { adivinarCategoria, esCategoria } from '@/utils/CategoriaGasto';
 import { fechaValida } from '@/utils/LecturaGastos';
 
 export type DiaParaGuardar = {
   dia: string;
-  gastos: { concepto: string; monto: number; cantidad: number | null; proveedor: string | null }[];
+  gastos: { concepto: string; monto: number; cantidad: number | null; categoria: CategoriaGasto; proveedor: string | null }[];
   cierre: (CierreLeido & { personal: TurnoLeido[] }) | null;
 };
 
@@ -55,7 +57,7 @@ export async function guardarImportacionAction(
 
 export async function agregarGastoAction(
   restauranteId: number,
-  gasto: { dia: string; concepto: string; monto: number; proveedor?: string },
+  gasto: { dia: string; concepto: string; monto: number; proveedor?: string; categoria?: CategoriaGasto },
 ): Promise<{ error?: string }> {
   if (!(await tieneAccesoRestaurante(restauranteId))) {
     return { error: 'No tienes acceso a este local.' };
@@ -71,6 +73,7 @@ export async function agregarGastoAction(
     monto: Math.round(gasto.monto),
     proveedor: gasto.proveedor?.trim() || null,
     origen: 'manual',
+    categoria: esCategoria(gasto.categoria) ? gasto.categoria : adivinarCategoria(gasto.concepto),
   });
   if (error) {
     console.error('❌ [agregarGastoAction]', error);
@@ -94,7 +97,7 @@ export async function eliminarGastoAction(id: number): Promise<{ error?: string 
 
 export async function editarGastoAction(
   id: number,
-  gasto: { dia: string; concepto: string; monto: number; cantidad: number | null; proveedor?: string },
+  gasto: { dia: string; concepto: string; monto: number; cantidad: number | null; proveedor?: string; categoria?: CategoriaGasto },
 ): Promise<{ error?: string }> {
   if (!fechaValida(gasto.dia) || !gasto.concepto.trim() || !Number.isFinite(gasto.monto) || gasto.monto < 0) {
     return { error: 'Escribe la fecha, qué se pagó y el valor.' };
@@ -110,6 +113,7 @@ export async function editarGastoAction(
     monto: Math.round(gasto.monto),
     cantidad: gasto.cantidad,
     proveedor: gasto.proveedor?.trim() || null,
+    ...(esCategoria(gasto.categoria) ? { categoria: gasto.categoria } : {}),
   }, { count: 'exact' }).eq('id', id);
   if (error || !count) {
     console.error('❌ [editarGastoAction]', error);

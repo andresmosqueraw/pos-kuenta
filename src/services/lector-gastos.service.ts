@@ -1,4 +1,5 @@
 import type { DiaLeido, PaginaLeida, TipoDocumento } from '@/utils/LecturaGastos';
+import { adivinarCategoria, CATEGORIAS_GASTO, esCategoria } from '@/utils/CategoriaGasto';
 
 // Cuánto "piensa" Gemini: low es varias veces más rápido y basta para transcribir
 const PENSAR = process.env.GEMINI_THINKING || 'low';
@@ -100,9 +101,14 @@ const ESQUEMA = {
                 concepto: { type: 'string', description: 'Lo comprado o pagado, como está escrito, con ortografía corregida (ej. "Aguacate", "Turnos", "Arriendo", "Fama").' },
                 monto: { ...numeroONull, description: 'Valor en pesos colombianos como número entero, sin puntos ni signos.' },
                 cantidad: { ...numeroONull, description: 'Cantidad si está escrita (sobre todo en facturas).' },
+                categoria: {
+                  type: 'string',
+                  enum: CATEGORIAS_GASTO.map(c => c.valor),
+                  description: `Tipo de gasto. ${CATEGORIAS_GASTO.map(c => `${c.valor}: ${c.ayuda}`).join('. ')}.`,
+                },
                 dudoso: { type: 'boolean', description: 'true si la letra no se lee con seguridad.' },
               },
-              required: ['concepto', 'monto', 'cantidad', 'dudoso'],
+              required: ['concepto', 'monto', 'cantidad', 'categoria', 'dudoso'],
             },
           },
           cierre: {
@@ -155,6 +161,7 @@ Reglas:
 - Una fecha incompleta como "23/oct/26" o "Jueves 04" complétala con el contexto. ${contexto.ultimaFecha ? `La página anterior terminó el ${contexto.ultimaFecha}; normalmente esta sigue después.` : ''} Hoy es ${contexto.hoy}; no hay fechas futuras.
 - No inventes renglones ni valores. Si algo no se lee, marca dudoso: true y escribe tu mejor lectura.
 - Un día marcado solo como "Descanso" o sin gastos va con gastos vacíos.
+- A cada gasto ponle su tipo en "categoria". En la libreta, "T." o "Turno" seguido de un nombre (ej. "T. Angie", "Turnos empleados") es un pago a un trabajador: nomina. Lo que se compra para cocinar o vender (pollo, Fama, plaza, aguacates, gaseosas) es proveedor. En una factura de proveedor casi todo es proveedor, salvo desechables o aseo.
 ${contexto.tipoEsperado && contexto.tipoEsperado !== 'otro' ? `- Se espera una ${contexto.tipoEsperado}.` : ''}`;
 }
 
@@ -216,6 +223,7 @@ function limpiarDia(d: DiaLeido): DiaLeido {
         concepto: String(g.concepto).trim(),
         monto: typeof g.monto === 'number' && Number.isFinite(g.monto) ? Math.round(g.monto) : null,
         cantidad: typeof g.cantidad === 'number' && Number.isFinite(g.cantidad) ? g.cantidad : null,
+        categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(String(g.concepto)),
         dudoso: Boolean(g.dudoso),
       })),
     cierre: d.cierre ?? null,

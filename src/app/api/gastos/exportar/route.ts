@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { NextResponse } from 'next/server';
 import { getRestaurantesPermitidos } from '@/services/acceso.service';
 import { getGastosEntre } from '@/services/gastos.service';
+import { nombreCategoria } from '@/utils/CategoriaGasto';
 import { diaTrabajo } from '@/utils/DiaTrabajo';
 import { resolverPeriodo } from '@/utils/PeriodoGastos';
 
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
     { header: 'Concepto', key: 'concepto', width: 34 },
     { header: 'Cantidad', key: 'cantidad', width: 10 },
     { header: 'Proveedor', key: 'proveedor', width: 24 },
+    { header: 'Tipo', key: 'tipo', width: 22 },
     { header: 'Origen', key: 'origen', width: 10 },
     { header: 'Valor', key: 'valor', width: 14, style: { numFmt: FORMATO_PESOS } },
   ];
@@ -61,14 +63,15 @@ export async function GET(request: NextRequest) {
       concepto: g.concepto,
       cantidad: g.cantidad,
       proveedor: g.proveedor ?? '',
+      tipo: nombreCategoria(g.categoria),
       origen: ORIGEN[g.origen],
       valor: g.monto,
     });
   }
-  const total = detalle.addRow({ origen: 'TOTAL', valor: ordenados.length ? { formula: `SUM(F2:F${ordenados.length + 1})`, result: gastos.reduce((s, g) => s + g.monto, 0) } : 0 });
+  const total = detalle.addRow({ origen: 'TOTAL', valor: ordenados.length ? { formula: `SUM(G2:G${ordenados.length + 1})`, result: gastos.reduce((s, g) => s + g.monto, 0) } : 0 });
   total.font = { bold: true };
   encabezado(detalle);
-  detalle.autoFilter = { from: 'A1', to: `F${Math.max(1, ordenados.length + 1)}` };
+  detalle.autoFilter = { from: 'A1', to: `G${Math.max(1, ordenados.length + 1)}` };
 
   // Hoja 2: un renglón por día, con el cierre anotado en la libreta
   const porDia = libro.addWorksheet('Por día');

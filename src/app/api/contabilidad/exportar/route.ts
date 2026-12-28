@@ -5,6 +5,7 @@ import { createClient } from '@/libs/supabase/server';
 import { getRestaurantesPermitidos } from '@/services/acceso.service';
 import { getGastosEntre } from '@/services/gastos.service';
 import { getVentasContables } from '@/services/reportes.service';
+import { nombreCategoria } from '@/utils/CategoriaGasto';
 import { nombreMetodoPago } from '@/utils/MetodoPago';
 
 const FORMATO_PESOS = '"$"#,##0';
@@ -206,11 +207,12 @@ export async function GET(request: NextRequest) {
     { header: 'Concepto', key: 'concepto', width: 34 },
     { header: 'Cantidad', key: 'cantidad', width: 10 },
     { header: 'Proveedor', key: 'proveedor', width: 24 },
+    { header: 'Tipo', key: 'tipo', width: 22 },
     { header: 'Origen', key: 'origen', width: 10 },
     { header: 'Valor', key: 'valor', width: 14, style: { numFmt: FORMATO_PESOS } },
   ];
   for (const g of [...gastos].sort((a, b) => a.dia.localeCompare(b.dia) || a.id - b.id)) {
-    hojaGastos.addRow({ fecha: fecha(g.dia), concepto: g.concepto, cantidad: g.cantidad, proveedor: g.proveedor ?? '', origen: ORIGEN[g.origen], valor: Number(g.monto) });
+    hojaGastos.addRow({ fecha: fecha(g.dia), concepto: g.concepto, cantidad: g.cantidad, proveedor: g.proveedor ?? '', tipo: nombreCategoria(g.categoria), origen: ORIGEN[g.origen], valor: Number(g.monto) });
   }
   const totalGastos = gastos.reduce((s, g) => s + Number(g.monto), 0);
   const filaTotalGastos = hojaGastos.addRow({ origen: 'TOTAL', valor: totalGastos });

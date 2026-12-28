@@ -98,6 +98,7 @@ export async function pagarEmpleadoAction(
     monto: Math.round(pago.monto),
     proveedor: empleado.nombre,
     origen: 'nomina',
+    categoria: 'nomina',
     empleado_id: pago.empleadoId,
   });
   if (error) {
