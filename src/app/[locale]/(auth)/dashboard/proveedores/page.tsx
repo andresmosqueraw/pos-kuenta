@@ -8,9 +8,10 @@ import { Input } from '@/components/ui/input';
 import { createClient } from '@/libs/supabase/server';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { formatearPesos } from '@/utils/Moneda';
+import { proveedorDeGasto } from '@/utils/VinculoGastos';
 import { EliminarProveedor, FormProveedor } from './AccionesProveedor';
 
-const clave = (nombre: string) => nombre.trim().toLowerCase();
+const POR_CONSULTA = 1000;
 
 export default async function ProveedoresPage({
   searchParams,
@@ -33,23 +34,49 @@ export default async function ProveedoresPage({
   if (texto) {
     consulta = consulta.or(`nombre.ilike.%${texto}%,nit.ilike.${texto}%,notas.ilike.%${texto}%`);
   }
-  const [{ data: proveedores }, { data: gastos }] = await Promise.all([
+  type GastoLigero = { proveedor: string | null; concepto: string; monto: number; categoria: string | null };
+  // Un local puede tener miles de gastos: se leen por partes
+  const leerGastos = async () => {
+    const todos: GastoLigero[] = [];
+    for (let pagina = 0; pagina < 20; pagina++) {
+      const { data, error } = await supabase
+        .from('gasto')
+        .select('proveedor, concepto, monto, categoria')
+        .eq('restaurante_id', seleccionado.id)
+        .order('id')
+        .range(pagina * POR_CONSULTA, (pagina + 1) * POR_CONSULTA - 1);
+      if (error) {
+        console.error('❌ [proveedores] gastos:', error);
+        break;
+      }
+      todos.push(...(data as GastoLigero[]));
+      if (data.length < POR_CONSULTA) {
+        break;
+      }
+    }
+    return todos;
+  };
+  const [{ data: proveedores }, { data: todosLosProveedores }, gastos] = await Promise.all([
     consulta,
-    supabase
-      .from('gasto')
-      .select('proveedor, monto')
-      .eq('restaurante_id', seleccionado.id)
-      .not('proveedor', 'is', null),
+    supabase.from('proveedor').select('id, nombre').eq('restaurante_id', seleccionado.id),
+    leerGastos(),
   ]);
 
-  // Cuánto se le ha pagado a cada proveedor según los gastos anotados con su nombre
-  const pagado = new Map<string, { gastos: number; total: number }>();
-  for (const g of gastos ?? []) {
-    const k = clave(g.proveedor ?? '');
-    const a = pagado.get(k) ?? { gastos: 0, total: 0 };
+  // Cuánto se le ha pagado a cada proveedor: gastos con su nombre como proveedor
+  // o, en la libreta, con su nombre como concepto ("Fama", "Colandes")
+  const pagado = new Map<number, { gastos: number; total: number }>();
+  for (const g of gastos) {
+    if (g.categoria === 'nomina') {
+      continue;
+    }
+    const prov = proveedorDeGasto(g, todosLosProveedores ?? []);
+    if (!prov) {
+      continue;
+    }
+    const a = pagado.get(prov.id) ?? { gastos: 0, total: 0 };
     a.gastos += 1;
     a.total += Number(g.monto ?? 0);
-    pagado.set(k, a);
+    pagado.set(prov.id, a);
   }
   const lista = (proveedores ?? []) as Proveedor[];
 
@@ -72,7 +99,7 @@ export default async function ProveedoresPage({
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle>{`${lista.length} ${lista.length === 1 ? 'proveedor' : 'proveedores'}${texto ? ` con «${texto}»` : ''}`}</CardTitle>
-              <CardDescription>Nombre, NIT y contacto.</CardDescription>
+              <CardDescription>Nombre, NIT y contacto. «Pagado en gastos» suma las facturas y los renglones de la libreta que llevan su nombre.</CardDescription>
             </div>
             <form method="get" className="flex items-center gap-2">
               <input type="hidden" name="restauranteId" value={seleccionado.id} />
@@ -97,7 +124,7 @@ export default async function ProveedoresPage({
                       </thead>
                       <tbody>
                         {lista.map((p) => {
-                          const pago = pagado.get(clave(p.nombre));
+                          const pago = pagado.get(p.id);
                           return (
                             <tr key={p.id} className="border-b last:border-0">
                               <td className="py-2 pr-3">
