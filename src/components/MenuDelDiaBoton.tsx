@@ -1,6 +1,6 @@
 'use client';
 
-import type { MenuDelDia } from '@/utils/MenuDelDia';
+import type { MenuDelDia, NegocioMenu } from '@/utils/MenuDelDia';
 import { BookOpenText, ImageIcon, List, Loader2, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,23 +8,26 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { menusParaMostrar, negocioDelLocal, obtenerMenuDelDia } from '@/utils/MenuDelDia';
 import { formatearPesos } from '@/utils/Moneda';
 
-/** Botón «Menú» del punto de venta: abre el menú del día (el confirmado en el bot de Telegram o el sugerido). */
+const OPCIONES: [NegocioMenu, string][] = [['ana', 'Ana Gourmet'], ['anita', 'Anita Gourmet']];
+
+/**
+ * Botón «Menú» del punto de venta (en todos los locales): abre el menú del día de Ana Gourmet o Anita Gourmet
+ * (el confirmado en el bot de Telegram o el sugerido). Arranca en el del propio local; los demás, en el de Ana.
+ */
 export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | null | undefined; size?: 'sm' | 'default' }) {
-  const negocio = negocioDelLocal(nombreLocal);
+  const [negocio, setNegocio] = useState<NegocioMenu>(() => negocioDelLocal(nombreLocal) ?? 'ana');
   const [datos, setDatos] = useState<MenuDelDia | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [verImagen, setVerImagen] = useState(false);
 
-  if (!negocio) {
-    return null;
-  }
-
-  const cargar = async () => {
+  const cargar = async (cual: NegocioMenu) => {
+    setNegocio(cual);
     setCargando(true);
     setError(null);
+    setDatos(null);
     try {
-      setDatos(await obtenerMenuDelDia(negocio));
+      setDatos(await obtenerMenuDelDia(cual));
     } catch {
       setError('No se pudo traer el menú. Revisa la conexión e intenta de nuevo.');
     } finally {
@@ -33,7 +36,7 @@ export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | n
   };
 
   return (
-    <Dialog onOpenChange={abierto => abierto && void cargar()}>
+    <Dialog onOpenChange={abierto => abierto && void cargar(negocioDelLocal(nombreLocal) ?? negocio)}>
       <DialogTrigger asChild>
         <Button variant="outline" size={size} className="gap-2">
           <BookOpenText className="size-4" />
@@ -43,7 +46,7 @@ export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | n
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            {`Menú del día · ${datos?.nombre ?? nombreLocal ?? ''}`}
+            Menú del día
             {datos && (
               <span className={datos.confirmado
                 ? 'rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-600'
@@ -58,6 +61,20 @@ export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | n
           </DialogDescription>
         </DialogHeader>
 
+        <div className="inline-flex w-fit rounded-lg border p-1">
+          {OPCIONES.map(([clave, nombre]) => (
+            <Button
+              key={clave}
+              size="sm"
+              variant={negocio === clave ? 'default' : 'ghost'}
+              onClick={() => clave !== negocio && void cargar(clave)}
+              disabled={cargando}
+            >
+              {nombre}
+            </Button>
+          ))}
+        </div>
+
         {cargando && !datos && (
           <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
@@ -68,7 +85,7 @@ export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | n
         {error && (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
             <p className="text-sm text-destructive">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => void cargar()} className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => void cargar(negocio)} className="gap-2">
               <RefreshCw className="size-4" />
               Reintentar
             </Button>
