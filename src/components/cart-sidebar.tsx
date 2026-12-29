@@ -4,6 +4,7 @@ import { CreditCard, Minus, Plus, ShoppingCart, Trash2, Wallet } from 'lucide-re
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { CalcularCambio } from '@/components/CalcularCambio';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatearPesos } from '@/utils/Moneda';
@@ -22,6 +23,7 @@ export default function CartSidebar() {
   // Cobro en un toque: el método elegido aquí (efectivo por defecto) y el valor exacto
   const [metodo, setMetodo] = useState<'cash' | 'card'>('cash');
   const [cobrando, setCobrando] = useState(false);
+  const [conCambio, setConCambio] = useState(false);
 
   const parametrosPedido = () => {
     const p = new URLSearchParams();
@@ -40,15 +42,17 @@ export default function CartSidebar() {
     return `/pos/success?${p.toString()}`;
   };
 
-  // El recibo y la pantalla de cambio quedan listos para abrir sin esperar
+  // El recibo queda listo para abrir sin esperar
   useEffect(() => {
     precargarCompleta(router, urlRecibo());
-    precargarCompleta(router, `/pos/checkout?${parametrosPedido().toString()}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metodo]);
 
-  /** Cobra de una vez (valor exacto, método elegido): el recibo abre ya y la venta se registra por detrás. */
-  const handlePagar = () => {
+  /**
+   * Cobra de una vez: el recibo abre ya y la venta se registra por detrás.
+   * Sin datos, es el valor exacto con el método elegido; con cambio, efectivo con lo recibido.
+   */
+  const handlePagar = (efectivo?: { dineroRecibido: number; cambio: number }) => {
     const restauranteId = searchParams.get('restauranteId');
     const clienteId = searchParams.get('clienteId');
     const tipo = searchParams.get('tipo');
@@ -61,17 +65,12 @@ export default function CartSidebar() {
       restauranteId: Number(restauranteId),
       clienteId: clienteId ? Number(clienteId) : null,
       total: cartTotal,
-      dineroRecibido: cartTotal,
-      cambioDado: 0,
+      dineroRecibido: efectivo?.dineroRecibido ?? cartTotal,
+      cambioDado: efectivo?.cambio ?? 0,
       tipoDePedido: tipo === 'mesa' ? 'MESA' : 'DOMICILIO',
-      metodoPago: metodo === 'card' ? 'nequi' : 'efectivo',
+      metodoPago: efectivo || metodo === 'cash' ? 'efectivo' : 'nequi',
     });
     router.push(urlRecibo());
-  };
-
-  /** Pantalla de pago con teclado, solo cuando hay que calcular el cambio. */
-  const handleConCambio = () => {
-    router.push(`/pos/checkout?${parametrosPedido().toString()}`);
   };
 
   const ocupado = cobrando || isLoading;
@@ -191,7 +190,7 @@ export default function CartSidebar() {
           </p>
         )}
 
-        <Button className="h-16 w-full text-xl" disabled={cart.length === 0 || ocupado} onClick={handlePagar}>
+        <Button className="h-16 w-full text-xl" disabled={cart.length === 0 || ocupado} onClick={() => handlePagar()}>
           {cobrando
             ? 'Cobrando…'
             : `Pagar ${formatearPesos(cartTotal)} · ${metodo === 'card' ? 'Nequi' : 'Efectivo'}`}
@@ -202,12 +201,20 @@ export default function CartSidebar() {
             type="button"
             variant="outline"
             className={cn('h-12 w-full text-base', BOTON_GRIS)}
-            onClick={handleConCambio}
+            onClick={() => setConCambio(true)}
             disabled={ocupado}
           >
             Calcular cambio o vueltas
           </Button>
         )}
+
+        <CalcularCambio
+          abierto={conCambio}
+          alCambiar={setConCambio}
+          total={cartTotal}
+          ocupado={ocupado}
+          alConfirmar={(dineroRecibido, cambio) => handlePagar({ dineroRecibido, cambio })}
+        />
       </div>
     </div>
   );
