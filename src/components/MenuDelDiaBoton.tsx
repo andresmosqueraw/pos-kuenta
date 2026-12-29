@@ -9,7 +9,7 @@ import { menusParaMostrar, negocioDelLocal, obtenerMenuDelDia } from '@/utils/Me
 import { formatearPesos } from '@/utils/Moneda';
 
 /** Botón «Menú» del punto de venta: abre el menú del día (el confirmado en el bot de Telegram o el sugerido). */
-export function MenuDelDiaBoton({ nombreLocal }: { nombreLocal: string | null | undefined }) {
+export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | null | undefined; size?: 'sm' | 'default' }) {
   const negocio = negocioDelLocal(nombreLocal);
   const [datos, setDatos] = useState<MenuDelDia | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function MenuDelDiaBoton({ nombreLocal }: { nombreLocal: string | null | 
   return (
     <Dialog onOpenChange={abierto => abierto && void cargar()}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
+        <Button variant="outline" size={size} className="gap-2">
           <BookOpenText className="size-4" />
           Menú
         </Button>

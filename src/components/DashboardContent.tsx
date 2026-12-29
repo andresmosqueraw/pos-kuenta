@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { claveCarrito, guardarCarrito, marcarCajaLista, precargarDatosPOS, traerCarrito, useEstadoPedidos } from '@/app/[locale]/(auth)/pos/datos/pos-store';
 import { DomiciliosCard } from '@/components/DomiciliosCard';
+import { MenuDelDiaBoton } from '@/components/MenuDelDiaBoton';
 import { MesasCard } from '@/components/MesasCard';
 import { useRestaurant } from '@/contexts/RestaurantContext';
 import { precargarCompleta, restauranteDeDomicilio, urlPOSDomicilio, urlPOSMesa } from '@/utils/RutasPOS';
@@ -132,7 +133,18 @@ export function DashboardContent({
       </div>
 
       <div className="flex flex-col gap-6">
-        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} editar={esAdmin ? { mesas: todasLasMesas, restauranteId } : undefined} acciones={accionesMesas} />
+        <MesasCard
+          mesas={mesasFiltradas}
+          mesasConCarrito={mesasOcupadas}
+          cajaLista={cajaLista}
+          editar={esAdmin ? { mesas: todasLasMesas, restauranteId } : undefined}
+          acciones={(
+            <>
+              <MenuDelDiaBoton nombreLocal={selectedRestaurant?.nombre} size="sm" />
+              {accionesMesas}
+            </>
+          )}
+        />
         {MOSTRAR_DOMICILIOS && (
           <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
         )}
