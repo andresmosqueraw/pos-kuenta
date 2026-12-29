@@ -11,8 +11,8 @@ import { formatearPesos } from '@/utils/Moneda';
 const OPCIONES: [NegocioMenu, string][] = [['ana', 'Ana Gourmet'], ['anita', 'Anita Gourmet']];
 
 /**
- * Botón «Menú» del punto de venta (en todos los locales): abre el menú del día de Ana Gourmet o Anita Gourmet
- * (el confirmado en el bot de Telegram o el sugerido). Arranca en el del propio local; los demás, en el de Ana.
+ * Botón «Menú» del punto de venta: solo en los locales con bot de Telegram (Ana Gourmet y Anita Gourmet). Abre el
+ * menú del día (el confirmado en el bot o el sugerido), arranca en el del propio local y deja ver el del otro.
  */
 export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | null | undefined; size?: 'sm' | 'default' }) {
   const [negocio, setNegocio] = useState<NegocioMenu>(() => negocioDelLocal(nombreLocal) ?? 'ana');
@@ -20,6 +20,7 @@ export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | n
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [verImagen, setVerImagen] = useState(false);
+  const propio = negocioDelLocal(nombreLocal);
 
   const cargar = async (cual: NegocioMenu) => {
     setNegocio(cual);
@@ -35,8 +36,12 @@ export function MenuDelDiaBoton({ nombreLocal, size }: { nombreLocal: string | n
     }
   };
 
+  if (!propio) {
+    return null;
+  }
+
   return (
-    <Dialog onOpenChange={abierto => abierto && void cargar(negocioDelLocal(nombreLocal) ?? negocio)}>
+    <Dialog onOpenChange={abierto => abierto && void cargar(propio ?? negocio)}>
       <DialogTrigger asChild>
         <Button variant="outline" size={size} className="gap-2">
           <BookOpenText className="size-4" />
