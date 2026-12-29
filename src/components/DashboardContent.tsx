@@ -22,7 +22,10 @@ export function DashboardContent({
   restauranteId,
   esAdmin = false,
   generadoEn,
+  accionesMesas,
 }: {
+  /** Botones del encabezado de Mesas, junto a «Editar mesas» (abrir o cerrar caja) */
+  accionesMesas?: React.ReactNode;
   /** Los administradores ven «Editar mesas» */
   esAdmin?: boolean;
   todasLasMesas: Mesa[];
@@ -129,7 +132,7 @@ export function DashboardContent({
       </div>
 
       <div className="flex flex-col gap-6">
-        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} editar={esAdmin ? { mesas: todasLasMesas, restauranteId } : undefined} />
+        <MesasCard mesas={mesasFiltradas} mesasConCarrito={mesasOcupadas} cajaLista={cajaLista} editar={esAdmin ? { mesas: todasLasMesas, restauranteId } : undefined} acciones={accionesMesas} />
         {MOSTRAR_DOMICILIOS && (
           <DomiciliosCard domicilios={domiciliosMostrados} domiciliosConCarrito={domiciliosConCarritoFiltrados} cajaLista={cajaLista} />
         )}

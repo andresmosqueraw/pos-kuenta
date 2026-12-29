@@ -2,12 +2,6 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useRestaurant } from '@/contexts/RestaurantContext';
@@ -64,23 +58,11 @@ export function DashboardHeader({ titulo = 'Punto de venta', accion }: { titulo?
                 className="h-9 w-auto shrink-0 rounded-md"
               />
             )}
-            <Breadcrumb className="min-w-0">
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="block truncate text-base font-bold sm:text-lg">
-                    {titulo}
-                    {/* Con logo, el nombre ya se lee en él */}
-                    {selectedRestaurant && !logoNombre && (
-                      <span className="ml-2">
-                        -
-                        {' '}
-                        <span className="font-bold">{selectedRestaurant.nombre}</span>
-                      </span>
-                    )}
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            {/* Solo el logo del local; sin logo, su nombre. La sección queda para lectores de pantalla */}
+            {selectedRestaurant && !logoNombre && (
+              <span className="truncate text-base font-bold sm:text-lg">{selectedRestaurant.nombre}</span>
+            )}
+            <h1 className="sr-only">{titulo}</h1>
           </div>
         </div>
 

@@ -45,7 +45,6 @@ export default async function Page({
       restaurantes={restaurantes}
       restauranteSeleccionado={seleccionado}
       seccion="mesas"
-      accion={<CajaBotonHeader caja={caja} restauranteId={seleccionado.id} datos={datosCaja} abrirAlCargar={pedirCaja === '1'} />}
     >
       <div className="flex flex-col gap-2 px-6 pt-6 empty:hidden">
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
@@ -59,6 +58,7 @@ export default async function Page({
         restauranteId={seleccionado.id}
         esAdmin={seleccionado.rol === 'admin'}
         generadoEn={marcaDeTiempo()}
+        accionesMesas={<CajaBotonHeader caja={caja} restauranteId={seleccionado.id} datos={datosCaja} abrirAlCargar={pedirCaja === '1'} />}
       />
     </DashboardShell>
   );

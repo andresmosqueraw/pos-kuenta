@@ -26,8 +26,11 @@ export function MesasCard({
   className,
   cajaLista = true,
   editar,
+  acciones,
 }: {
   mesas: Mesa[];
+  /** Botones junto a «Editar mesas» (p. ej. abrir o cerrar caja) */
+  acciones?: React.ReactNode;
   /** Si viene, se muestra «Editar mesas» (solo administradores) */
   editar?: { mesas: Mesa[]; restauranteId: number };
   mesasConCarrito?: number[];
@@ -218,7 +221,12 @@ export function MesasCard({
             className="h-8 w-40 pl-8 text-sm"
           />
         </div>
-        {editar && <EditarPuestos mesas={editar.mesas} restauranteId={editar.restauranteId} />}
+        {(editar || acciones) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {acciones}
+            {editar && <EditarPuestos mesas={editar.mesas} restauranteId={editar.restauranteId} />}
+          </div>
+        )}
       </div>
 
       {zonas.length > 1
