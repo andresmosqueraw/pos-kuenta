@@ -40,29 +40,45 @@ export function AvisosPago({ restauranteId }: { restauranteId: number }) {
   useEffect(() => {
     const relojes: ReturnType<typeof setTimeout>[] = [];
     const supabase = createClient();
-    const canal = supabase
-      .channel(`pagos-${restauranteId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'transaccion_bancaria', filter: `restaurante_id=eq.${restauranteId}` },
-        (cambio) => {
-          const t = cambio.new as { id: number; valor: number; contraparte: string | null; hora: string | null; origen: string };
-          if (t.origen !== 'aviso' || Number(t.valor) <= 0) {
-            return;
+    let activo = true;
+    let canal: ReturnType<typeof supabase.channel> | null = null;
+    // La conexión en vivo debe llevar la sesión: sin ella la base (RLS) no envía los pagos
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!activo || !data.session) {
+        return;
+      }
+      await supabase.realtime.setAuth(data.session.access_token);
+      canal = supabase
+        .channel(`pagos-${restauranteId}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'transaccion_bancaria', filter: `restaurante_id=eq.${restauranteId}` },
+          (cambio) => {
+            const t = cambio.new as { id: number; valor: number; contraparte: string | null; hora: string | null; origen: string };
+            if (t.origen !== 'aviso' || Number(t.valor) <= 0) {
+              return;
+            }
+            setAvisos(a => [{ id: t.id, valor: Number(t.valor), contraparte: t.contraparte, hora: t.hora }, ...a].slice(0, 4));
+            sonar();
+            const reloj = setTimeout(() => setAvisos(a => a.filter(x => x.id !== t.id)), DURACION_MS);
+            relojes.push(reloj);
+            if (enTransacciones.current) {
+              router.refresh();
+            }
+          },
+        )
+        .subscribe((estado) => {
+          if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') {
+            console.warn('⚠️ [AvisosPago] conexión en vivo:', estado);
           }
-          setAvisos(a => [{ id: t.id, valor: Number(t.valor), contraparte: t.contraparte, hora: t.hora }, ...a].slice(0, 4));
-          sonar();
-          const reloj = setTimeout(() => setAvisos(a => a.filter(x => x.id !== t.id)), DURACION_MS);
-          relojes.push(reloj);
-          if (enTransacciones.current) {
-            router.refresh();
-          }
-        },
-      )
-      .subscribe();
+        });
+    });
     return () => {
+      activo = false;
       relojes.forEach(clearTimeout);
-      void supabase.removeChannel(canal);
+      if (canal) {
+        void supabase.removeChannel(canal);
+      }
     };
   }, [restauranteId, router]);
 
