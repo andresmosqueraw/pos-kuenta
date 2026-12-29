@@ -342,9 +342,10 @@ export default function SuccessPage() {
           {printing ? 'Imprimiendo...' : 'Imprimir Recibo'}
         </Button>
 
-        {estadoPago === 'ok' && ventaConfirmada && (
+        {/* Aparece de una vez; si se abre antes de confirmar el cobro, espera el número de la venta */}
+        {estadoPago !== 'error' && (
           <div className="mx-auto flex w-[80mm] justify-center [&>button]:w-full">
-            <FacturarVenta ventaId={Number(ventaConfirmada)} restauranteId={restauranteId ? Number(restauranteId) : undefined} activa={facturacion} alAbrir={() => setSegundos(null)} />
+            <FacturarVenta ventaId={ventaConfirmada ? Number(ventaConfirmada) : null} restauranteId={restauranteId ? Number(restauranteId) : undefined} activa={facturacion} alAbrir={() => setSegundos(null)} />
           </div>
         )}
 

@@ -66,7 +66,8 @@ export function FacturarVenta({
 }: {
   /** false: el local aún no tiene la facturación conectada; se puede ver todo pero no enviar */
   activa?: boolean;
-  ventaId: number;
+  /** null mientras el cobro se registra: se puede abrir y llenar, y se emite cuando llegue el número */
+  ventaId: number | null;
   /** Para buscar entre los clientes guardados del local */
   restauranteId?: number;
   facturaInicial?: FacturaDeVenta | null;
@@ -105,6 +106,9 @@ export function FacturarVenta({
   };
 
   const emitir = async () => {
+    if (ventaId === null) {
+      return;
+    }
     setError(null);
     setEnviando(true);
     const cliente: ClienteFactura = conDatos
@@ -150,7 +154,7 @@ export function FacturarVenta({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{`Factura electrónica · Venta #${ventaId}`}</DialogTitle>
+          <DialogTitle>{ventaId === null ? 'Factura electrónica · registrando la venta…' : `Factura electrónica · Venta #${ventaId}`}</DialogTitle>
           <DialogDescription>Se envía a la DIAN. Hazla solo si el cliente la pide.</DialogDescription>
         </DialogHeader>
 
@@ -241,15 +245,15 @@ export function FacturarVenta({
 
         {!activa && (
           <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
-            Este local todavía no tiene la facturación electrónica conectada (falta la cuenta de Factus). Puedes revisar todo, pero no se envía a la DIAN.
+            Este local todavía no tiene la facturación electrónica conectada con la DIAN. Puedes revisar todo, pero no se envía.
           </p>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
         <DialogFooter>
-          <Button type="button" onClick={emitir} disabled={enviando || !activa}>
-            {enviando && <Loader2 className="size-4 animate-spin" />}
-            {enviando ? 'Enviando a la DIAN…' : 'Emitir factura'}
+          <Button type="button" onClick={emitir} disabled={enviando || !activa || ventaId === null}>
+            {(enviando || ventaId === null) && <Loader2 className="size-4 animate-spin" />}
+            {ventaId === null ? 'Registrando la venta…' : enviando ? 'Enviando a la DIAN…' : 'Emitir factura'}
           </Button>
         </DialogFooter>
       </DialogContent>
