@@ -172,7 +172,18 @@ export default function SuccessPage() {
     setSegundos(null);
     setPrintError(null);
     setPrinting(true);
-    const result = await print({ restaurante, cart, total, receiptNumber, date, mesaNumero, mesaNombre });
+    // Si el cobro aún se registra, se espera su número y se imprime apenas llegue
+    let numero = ventaConfirmada;
+    if (!numero) {
+      const r = await pagoDe(clave);
+      if (!r?.ok) {
+        // Si falló, el aviso de error ya queda en pantalla
+        setPrinting(false);
+        return;
+      }
+      numero = String(r.ventaId);
+    }
+    const result = await print({ restaurante, cart, total, receiptNumber: numero, date, mesaNumero, mesaNombre });
     setPrinting(false);
     if (!result.ok) {
       setPrintError(result.reason);
@@ -334,7 +345,7 @@ export default function SuccessPage() {
         )}
         <Button
           onClick={handlePrint}
-          disabled={printing || estadoPago !== 'ok'}
+          disabled={printing || (estadoPago !== 'ok' && estadoPago !== 'registrando')}
           variant="outline"
           className="mx-auto w-[80mm]"
         >
