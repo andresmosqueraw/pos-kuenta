@@ -96,7 +96,7 @@ export default async function TransaccionesPage({
           <CardHeader>
             <CardTitle>Transacciones</CardTitle>
             <CardDescription>
-              {`Del ${desde} al ${hasta}: entró ${formatearPesos(entradas)} y salió ${formatearPesos(-salidas)}${lista.length === POR_PAGINA ? ` (se muestran los ${POR_PAGINA} más recientes)` : ''}.`}
+              {`Del ${desde} al ${hasta}: entró ${formatearPesos(entradas)} y salió ${formatearPesos(Math.abs(salidas))}${lista.length === POR_PAGINA ? ` (se muestran los ${POR_PAGINA} más recientes)` : ''}.`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -106,7 +106,7 @@ export default async function TransaccionesPage({
                 Cuenta
                 <select name="cuenta" defaultValue={cuentaId ?? ''} className="h-9 rounded-md border bg-background px-2">
                   <option value="">Todas</option>
-                  {(cuentas ?? []).map(c => <option key={c.id} value={c.id}>{`${c.entidad} ${c.numero}`}</option>)}
+                  {(cuentas ?? []).map(c => <option key={c.id} value={c.id}>{`${c.entidad.charAt(0).toUpperCase()}${c.entidad.slice(1)} ${c.numero}`}</option>)}
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-sm">

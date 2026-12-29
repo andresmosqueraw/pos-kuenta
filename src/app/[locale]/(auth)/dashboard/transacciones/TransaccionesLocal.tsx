@@ -265,7 +265,7 @@ export function ImportarExtracto({ restauranteId, cuentas }: { restauranteId: nu
       {vista && (
         <div className="flex flex-col gap-3">
           <p className="text-sm">
-            {`${vista.movimientos.length} movimientos: entraron ${formatearPesos(entradas)} y salieron ${formatearPesos(-salidas)}. Revisa antes de guardar.`}
+            {`${vista.movimientos.length} movimientos: entraron ${formatearPesos(entradas)} y salieron ${formatearPesos(Math.abs(salidas))}. Revisa antes de guardar.`}
           </p>
           {vista.malos.length > 0 && (
             <p className="text-sm text-amber-600">
