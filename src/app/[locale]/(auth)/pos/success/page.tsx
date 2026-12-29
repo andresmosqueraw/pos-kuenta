@@ -23,6 +23,8 @@ type Restaurante = {
 type PrintError = 'not-installed' | 'no-printer' | 'error' | null;
 
 const SEGUNDOS_VOLVER = 3;
+// Poner en true para volver solo a las mesas unos segundos después de cobrar
+const VOLVER_SOLO = false;
 
 export default function SuccessPage() {
   const router = useRouter();
@@ -74,7 +76,7 @@ export default function SuccessPage() {
   }, [restauranteId]);
   const [printing, setPrinting] = useState(false);
   // Volver solo a las mesas: el cobro queda en Pagar → Confirmar. Tocar la pantalla lo detiene.
-  const [segundos, setSegundos] = useState<number | null>(() => (ventaId ? SEGUNDOS_VOLVER : null));
+  const [segundos, setSegundos] = useState<number | null>(() => (VOLVER_SOLO && ventaId ? SEGUNDOS_VOLVER : null));
 
   useEffect(() => {
     precargarCompleta(router, urlMesas);
@@ -94,7 +96,9 @@ export default function SuccessPage() {
       if (r.ok) {
         setVentaConfirmada(String(r.ventaId));
         setEstadoPago('ok');
-        setSegundos(SEGUNDOS_VOLVER);
+        if (VOLVER_SOLO) {
+          setSegundos(SEGUNDOS_VOLVER);
+        }
       } else {
         setErrorPago(r.error);
         setEstadoPago('error');
@@ -316,16 +320,18 @@ export default function SuccessPage() {
         <Button onClick={handleBackToDashboard} disabled={estadoPago === 'error'} className="mx-auto h-14 w-[80mm] text-lg">
           {segundos === null ? 'Volver a las mesas' : `Volviendo a las mesas en ${segundos}…`}
         </Button>
-        {/* Siempre ocupa su lugar, para que los botones no salten cuando se confirma el pago */}
-        <button
-          type="button"
-          className={`mx-auto text-sm text-muted-foreground underline underline-offset-4 ${segundos === null ? 'invisible' : ''}`}
-          onClick={() => setSegundos(null)}
-          tabIndex={segundos === null ? -1 : 0}
-          aria-hidden={segundos === null}
-        >
-          Quedarme aquí
-        </button>
+        {/* Con la cuenta regresiva, siempre ocupa su lugar para que los botones no salten al confirmarse el pago */}
+        {VOLVER_SOLO && (
+          <button
+            type="button"
+            className={`mx-auto text-sm text-muted-foreground underline underline-offset-4 ${segundos === null ? 'invisible' : ''}`}
+            onClick={() => setSegundos(null)}
+            tabIndex={segundos === null ? -1 : 0}
+            aria-hidden={segundos === null}
+          >
+            Quedarme aquí
+          </button>
+        )}
         <Button
           onClick={handlePrint}
           disabled={printing || estadoPago !== 'ok'}
