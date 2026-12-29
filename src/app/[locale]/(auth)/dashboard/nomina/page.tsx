@@ -143,9 +143,7 @@ export default async function NominaPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">
-              Nómina ·
-              {' '}
-              {seleccionado.nombre}
+              Nómina
             </h1>
             <p className="text-sm text-muted-foreground">Empleados y lo que se les paga. Cada pago queda también en Gastos, y los turnos de la libreta aparecen aquí.</p>
           </div>

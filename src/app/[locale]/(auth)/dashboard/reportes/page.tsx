@@ -64,9 +64,7 @@ export default async function ReportesPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">
-              Reportes ·
-              {' '}
-              {seleccionado.nombre}
+              Reportes
             </h1>
             <p className="text-sm text-muted-foreground">Ventas por categoría y por mes. Las ventas anuladas no suman.</p>
           </div>

@@ -65,9 +65,7 @@ export default async function ClientesPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">
-              Clientes ·
-              {' '}
-              {seleccionado.nombre}
+              Clientes
             </h1>
             <p className="text-sm text-muted-foreground">Los clientes que piden factura electrónica. Al facturar se buscan por cédula/NIT o nombre, y los nuevos se guardan solos.</p>
           </div>

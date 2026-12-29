@@ -138,9 +138,7 @@ export default async function AdministrarPage({
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="administrar">
       <div className="flex flex-1 flex-col gap-6 p-6">
         <h1 className="text-2xl font-bold">
-          Administrar ·
-          {' '}
-          {seleccionado.nombre}
+          Administrar local
         </h1>
 
         {nuevo === '1' && (

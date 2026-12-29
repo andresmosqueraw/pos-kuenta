@@ -66,9 +66,7 @@ export default async function InventarioPage({
       <div className="flex flex-1 flex-col gap-6 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">
-            Inventario ·
-            {' '}
-            {seleccionado.nombre}
+            Inventario
           </h1>
           {esAdmin && <ImportarInventario restauranteId={seleccionado.id} />}
         </div>

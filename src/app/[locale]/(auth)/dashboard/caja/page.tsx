@@ -124,9 +124,7 @@ export default async function CajaPage({
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="caja">
       <div className="flex flex-1 flex-col gap-6 p-6">
         <h1 className="text-2xl font-bold">
-          Historial de caja ·
-          {' '}
-          {seleccionado.nombre}
+          Historial de caja
         </h1>
         <SuscripcionBanner resumen={suscripcion} restauranteId={seleccionado.id} />
 

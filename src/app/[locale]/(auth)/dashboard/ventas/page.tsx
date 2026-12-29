@@ -237,9 +237,7 @@ export default async function VentasPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">
-              Ventas ·
-              {' '}
-              {seleccionado.nombre}
+              Ventas
             </h1>
             <p className="text-sm text-muted-foreground first-letter:uppercase">
               {nombreDia(dia)}

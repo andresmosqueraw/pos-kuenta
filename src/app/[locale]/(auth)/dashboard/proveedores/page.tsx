@@ -97,9 +97,7 @@ export default async function ProveedoresPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">
-              Proveedores ·
-              {' '}
-              {seleccionado.nombre}
+              Proveedores
             </h1>
             <p className="text-sm text-muted-foreground">A quién le compra el local. Al anotar un gasto puedes elegir el proveedor de esta lista.</p>
           </div>

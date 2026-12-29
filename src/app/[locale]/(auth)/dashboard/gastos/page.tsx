@@ -113,9 +113,7 @@ export default async function GastosPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">
-              Gastos ·
-              {' '}
-              {seleccionado.nombre}
+              Gastos
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">

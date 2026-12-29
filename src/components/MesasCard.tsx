@@ -8,7 +8,6 @@ import * as React from 'react';
 import { pedirCaja } from '@/components/caja/pedirCaja';
 import { EditarPuestos } from '@/components/EditarPuestos';
 import { Input } from '@/components/ui/input';
-import { useRestaurant } from '@/contexts/RestaurantContext';
 import { cn } from '@/lib/utils';
 import { nombreMesa } from '@/utils/NombreMesa';
 import { urlPOSMesa } from '@/utils/RutasPOS';
@@ -37,7 +36,6 @@ export function MesasCard({
   cajaLista?: boolean;
   className?: string;
 }) {
-  const { selectedRestaurant } = useRestaurant();
   const [filter, setFilter] = React.useState('');
 
   // Log para debugging
@@ -187,17 +185,7 @@ export function MesasCard({
     <div className={cn('space-y-4', className)}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-foreground">
-            {/* Si ninguno es una mesa de verdad (p. ej. las cajas de una tienda) no se llaman mesas */}
-            {mesas.length > 0 && mesas.every(m => m.nombre?.trim()) ? 'Puntos de venta' : 'Mesas'}
-            {selectedRestaurant && (
-              <span className="ml-2">
-                -
-                {' '}
-                {selectedRestaurant.nombre}
-              </span>
-            )}
-          </h2>
+          <h2 className="text-lg font-semibold text-foreground">Punto de venta</h2>
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-sm font-medium text-emerald-500 dark:bg-emerald-950/40">
               {mesasDisponibles.length}
