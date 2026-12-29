@@ -40,47 +40,19 @@ export function negocioDelLocal(nombre: string | null | undefined): NegocioMenu 
   return null;
 }
 
-const TITULOS: [keyof SeccionesMenu, string][] = [
-  ['entradas', 'Entradas'],
-  ['proteinas', 'Proteínas'],
-  ['principios', 'Principios'],
-  ['acompanantes', 'Acompañantes'],
-  ['ensaladas', 'Ensaladas'],
-  ['jugos', 'Jugos'],
-];
-
-/** Secciones con platos, en orden, con el precio del churrasquito al lado. */
-export function seccionesConPlatos(m: SeccionesMenu): { titulo: string; platos: string[] }[] {
-  return TITULOS.flatMap(([clave, titulo]) => {
-    const platos = (m[clave] as string[] | undefined) ?? [];
-    if (platos.length === 0) {
-      return [];
-    }
-    return [{
-      titulo,
-      platos: platos.map(p => (/^churrasquito/i.test(p) && m.churrasquito ? `${p} ($${m.churrasquito / 1000} mil)` : p)),
-    }];
-  });
-}
-
-/** Los menús a mostrar: Anita los fines de semana y festivos tiene ejecutivo y casero. */
-export function menusParaMostrar(datos: MenuDelDia): { titulo: string; precio: number | null; secciones: { titulo: string; platos: string[] }[] }[] {
-  const lista = [];
-  if (datos.menu.ejecutivo) {
-    lista.push({ titulo: 'Menú ejecutivo', precio: datos.menu.ejecutivo.precio_menu ?? null, secciones: seccionesConPlatos(datos.menu.ejecutivo) });
-  }
-  lista.push({
-    titulo: datos.negocio === 'anita' ? 'Menú casero' : 'Menú ejecutivo',
-    precio: datos.menu.precio_menu ?? null,
-    secciones: seccionesConPlatos(datos.menu),
-  });
-  return lista;
-}
-
 export async function obtenerMenuDelDia(negocio: NegocioMenu, señal?: AbortSignal): Promise<MenuDelDia> {
   const r = await fetch(`${URL_MENUS}/menu/${negocio}`, { signal: señal, cache: 'no-store' });
   if (!r.ok) {
     throw new Error(`El servidor de menús respondió ${r.status}`);
   }
   return r.json() as Promise<MenuDelDia>;
+}
+
+/** Descarga y decodifica las imágenes para que el navegador las pinte al instante cuando se abra el menú. */
+export async function precargarImagenes(urls: string[]): Promise<void> {
+  await Promise.all(urls.map(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+  }));
 }
