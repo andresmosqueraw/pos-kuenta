@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import CartSidebar from '@/components/cart-sidebar';
 import CategorySidebar, { BotonGuardarYVolver } from '@/components/category-sidebar';
-import { MenuDelDiaBoton } from '@/components/MenuDelDiaBoton';
 import ProductGrid from '@/components/product-grid';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -124,7 +123,6 @@ export function POSClient({ restauranteId, generado }: { restauranteId: number |
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <MenuDelDiaBoton nombreLocal={datos.restaurante?.nombre} />
               {gestion && <GestionProductos {...gestion} />}
               <div className="relative w-64">
                 <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />
