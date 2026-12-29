@@ -67,7 +67,7 @@ export default async function TransaccionesPage({
   }
 
   const [{ data: cuentas }, { data: transacciones, error }, { data: cuadre }] = await Promise.all([
-    supabase.from('cuenta_bancaria').select('id, entidad, numero, titular, activa, aviso_conectado_en, ultimo_aviso_en').eq('restaurante_id', seleccionado.id).order('id'),
+    supabase.from('cuenta_bancaria').select('id, entidad, numero, titular, activa, aviso_conectado_en, ultimo_aviso_en, ultimo_aviso_texto').eq('restaurante_id', seleccionado.id).order('id'),
     consulta,
     supabase.rpc('cuadre_nequi', { p_restaurante_id: seleccionado.id, p_desde: desde, p_hasta: hasta }),
   ]);

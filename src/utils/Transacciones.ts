@@ -89,7 +89,7 @@ export function leerPesos(texto: string): number | null {
 
 export type AvisoLeido = { tipo: 'ingreso' | 'otro'; valor: number | null; contraparte: string | null };
 
-const ENTRADA = /te (?:envi[oó]|transfiri[oó]|pag[oó]|consign[oó]|lleg[oó])|recibiste|recibes|has recibido|te entr[oó]|lleg[oó] plata|abono/i;
+const ENTRADA = /te (?:envi[oó]|enviaron|transfiri[oó]|transfirieron|pag[oó]|pagaron|consign[oó]|consignaron|lleg[oó]|abonaron)|recibiste|recibes|has recibido|te entr[oó]|lleg[oó] plata|abono/i;
 const SALIDA = /enviaste|pagaste|retiraste|compraste|transferiste|sacaste|debitamos|cobro|recargaste|tu pago (?:de|por)/i;
 
 /** Lee la notificación de Nequi (o de otro banco) que el celular reenvía. */

@@ -43,6 +43,7 @@ describe('avisos del celular', () => {
     expect(leerAviso('Nequi', 'JUAN PEREZ te envió $25.000, ¡lo mejor!')).toEqual({ tipo: 'ingreso', valor: 25000, contraparte: 'JUAN PEREZ' });
     expect(leerAviso('¡Te llegó plata!', 'Recibiste $8.500 de Maria Lopez')).toEqual({ tipo: 'ingreso', valor: 8500, contraparte: 'Maria Lopez' });
     expect(leerAviso('Nequi', 'Recibiste $12.000 por Bre-B')).toMatchObject({ tipo: 'ingreso', valor: 12000, contraparte: null });
+    expect(leerAviso('Nequi', 'Te enviaron $4.000')).toMatchObject({ tipo: 'ingreso', valor: 4000 });
   });
 
   it('ignora lo que sale de la cuenta y la publicidad', () => {

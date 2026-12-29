@@ -22,6 +22,7 @@ export type Cuenta = {
   activa: boolean;
   aviso_conectado_en: string | null;
   ultimo_aviso_en: string | null;
+  ultimo_aviso_texto: string | null;
 };
 export type Transaccion = {
   id: number;
@@ -462,6 +463,9 @@ function CuentaConAviso({ cuenta, urlAviso }: { cuenta: Cuenta; urlAviso: string
                 </span>
               )
             : <span className="text-xs text-muted-foreground">Sin avisos en vivo: solo se ven los movimientos del extracto.</span>}
+          {conectado && cuenta.ultimo_aviso_texto && (
+            <span className="truncate text-xs text-muted-foreground" title={cuenta.ultimo_aviso_texto}>{`Último texto recibido: ${cuenta.ultimo_aviso_texto}`}</span>
+          )}
         </div>
         <Button type="button" size="sm" variant={conectado ? 'outline' : 'default'} onClick={conectar} disabled={ocupado}>
           <Smartphone className="size-4" />
