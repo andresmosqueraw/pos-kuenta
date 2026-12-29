@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conHuellas, limpiarMovimientos, saltosDeSaldo } from './Transacciones';
+import { conHuellas, leerAviso, leerPesos, limpiarMovimientos, saltosDeSaldo } from './Transacciones';
 
 describe('Transacciones', () => {
   it('descarta renglones sin fecha válida o sin valor', () => {
@@ -28,5 +28,26 @@ describe('Transacciones', () => {
     expect(saltosDeSaldo([m(100, 100), m(50, 150), m(-20, 130)])).toEqual([]);
     expect(saltosDeSaldo([m(-20, 130), m(50, 150), m(100, 100)])).toEqual([]);
     expect(saltosDeSaldo([m(100, 100), m(50, 999)])).toEqual([1]);
+  });
+});
+
+describe('avisos del celular', () => {
+  it('lee pesos en formato colombiano y gringo', () => {
+    expect(leerPesos('$15.000')).toBe(15000);
+    expect(leerPesos('$ 1.234.567,50')).toBe(1234567.5);
+    expect(leerPesos('$15,000.00')).toBe(15000);
+    expect(leerPesos('$ 0')).toBeNull();
+  });
+
+  it('reconoce plata que llega y quién la envía', () => {
+    expect(leerAviso('Nequi', 'JUAN PEREZ te envió $25.000, ¡lo mejor!')).toEqual({ tipo: 'ingreso', valor: 25000, contraparte: 'JUAN PEREZ' });
+    expect(leerAviso('¡Te llegó plata!', 'Recibiste $8.500 de Maria Lopez')).toEqual({ tipo: 'ingreso', valor: 8500, contraparte: 'Maria Lopez' });
+    expect(leerAviso('Nequi', 'Recibiste $12.000 por Bre-B')).toMatchObject({ tipo: 'ingreso', valor: 12000, contraparte: null });
+  });
+
+  it('ignora lo que sale de la cuenta y la publicidad', () => {
+    expect(leerAviso('Nequi', 'Enviaste $10.000 a Pedro').tipo).toBe('otro');
+    expect(leerAviso('Nequi', 'Pagaste $30.000 en Tienda')).toMatchObject({ tipo: 'otro' });
+    expect(leerAviso('Nequi', 'Aprovecha el 2x1 este fin de semana').tipo).toBe('otro');
   });
 });

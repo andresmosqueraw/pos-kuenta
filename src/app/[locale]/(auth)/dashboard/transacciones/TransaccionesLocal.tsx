@@ -1,7 +1,7 @@
 'use client';
 
 import type { MovimientoLeido } from '@/utils/Transacciones';
-import { FileUp, Loader2, Plus, Trash2 } from 'lucide-react';
+import { BellRing, Copy, FileUp, Loader2, Plus, Smartphone, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,17 @@ import { createClient } from '@/libs/supabase/client';
 import { formatearPesos } from '@/utils/Moneda';
 import { PdfConClave, textoDePdf } from '@/utils/TextoPdf';
 import { conHuellas, saltosDeSaldo } from '@/utils/Transacciones';
+import { conectarCelularAction, desconectarCelularAction } from './actions';
 
-export type Cuenta = { id: number; entidad: string; numero: string; titular: string | null; activa: boolean };
+export type Cuenta = {
+  id: number;
+  entidad: string;
+  numero: string;
+  titular: string | null;
+  activa: boolean;
+  aviso_conectado_en: string | null;
+  ultimo_aviso_en: string | null;
+};
 export type Transaccion = {
   id: number;
   cuenta_id: number;
@@ -37,7 +46,7 @@ const ENTIDADES = [
 const nombreEntidad = (id: string) => ENTIDADES.find(e => e.id === id)?.nombre ?? id;
 const nombreCuenta = (c: Cuenta) => `${nombreEntidad(c.entidad)} ${c.numero}`;
 
-export function CuentasLocal({ restauranteId, cuentas }: { restauranteId: number; cuentas: Cuenta[] }) {
+export function CuentasLocal({ restauranteId, cuentas, urlAviso }: { restauranteId: number; cuentas: Cuenta[]; urlAviso: string }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [entidad, setEntidad] = useState('nequi');
@@ -69,13 +78,8 @@ export function CuentasLocal({ restauranteId, cuentas }: { restauranteId: number
   return (
     <div className="flex flex-col gap-3">
       {cuentas.length === 0 && <p className="text-sm text-muted-foreground">Este local no tiene cuentas registradas.</p>}
-      <ul className="flex flex-wrap gap-2">
-        {cuentas.map(c => (
-          <li key={c.id} className="rounded-md border px-3 py-2 text-sm">
-            <span className="font-medium">{nombreCuenta(c)}</span>
-            {c.titular && <span className="text-muted-foreground">{` · ${c.titular}`}</span>}
-          </li>
-        ))}
+      <ul className="flex flex-col gap-2">
+        {cuentas.map(c => <CuentaConAviso key={c.id} cuenta={c} urlAviso={urlAviso} />)}
       </ul>
       {abierto
         ? (
@@ -185,8 +189,6 @@ export function ImportarExtracto({ restauranteId, cuentas }: { restauranteId: nu
     }
     setGuardando(true);
     const filas = vista.movimientos.map(m => ({
-      cuenta_id: vista.cuentaId,
-      restaurante_id: restauranteId,
       fecha: m.fecha,
       hora: m.hora,
       descripcion: m.descripcion,
@@ -194,20 +196,21 @@ export function ImportarExtracto({ restauranteId, cuentas }: { restauranteId: nu
       valor: m.valor,
       saldo: m.saldo,
       referencia: m.referencia,
-      origen: 'extracto',
       huella: m.huella,
     }));
-    const { data, error: e } = await createClient()
-      .from('transaccion_bancaria')
-      .upsert(filas, { onConflict: 'cuenta_id,huella', ignoreDuplicates: true })
-      .select('id');
+    // Los ingresos que ya llegaron como aviso del celular se completan en vez de repetirse
+    const { data, error: e } = await createClient().rpc('importar_extracto', { p_cuenta_id: vista.cuentaId, p_filas: filas });
     setGuardando(false);
     if (e) {
       setError(`No se pudo guardar: ${e.message}`);
       return;
     }
-    const nuevos = data?.length ?? 0;
-    setOk(`${nuevos} movimientos nuevos guardados${filas.length > nuevos ? `; ${filas.length - nuevos} ya estaban` : ''}.`);
+    const r = (data as { nuevos: number; cruzados: number; repetidos: number }[] | null)?.[0];
+    setOk(`${[
+      `${r?.nuevos ?? 0} movimientos nuevos guardados`,
+      r?.cruzados ? `${r.cruzados} confirmaron avisos del celular` : '',
+      r?.repetidos ? `${r.repetidos} ya estaban` : '',
+    ].filter(Boolean).join('; ')}.`);
     setVista(null);
     setArchivo(null);
     setClave('');
@@ -345,6 +348,7 @@ export function TablaTransacciones({ transacciones, cuentas }: { transacciones: 
                 {cuentas.length > 1 && <td className="py-2 pr-3 whitespace-nowrap">{c ? nombreCuenta(c) : ''}</td>}
                 <td className="py-2 pr-3">
                   {t.descripcion}
+                  {t.origen === 'aviso' && <span className="ml-2 rounded bg-sky-500/15 px-1.5 py-0.5 text-xs text-sky-700 dark:text-sky-300">aviso del celular</span>}
                   {t.referencia && <span className="block text-xs text-muted-foreground">{`Ref. ${t.referencia}`}</span>}
                 </td>
                 <td className={`py-2 pr-3 text-right whitespace-nowrap ${Number(t.valor) > 0 ? 'text-emerald-600' : ''}`}>{formatearPesos(Number(t.valor))}</td>
@@ -360,5 +364,155 @@ export function TablaTransacciones({ transacciones, cuentas }: { transacciones: 
         </tbody>
       </table>
     </div>
+  );
+}
+
+function haceCuanto(fecha: string | null) {
+  if (!fecha) {
+    return 'nunca';
+  }
+  const min = Math.round((Date.now() - Date.parse(fecha)) / 60000);
+  if (min < 1) {
+    return 'hace un momento';
+  }
+  if (min < 60) {
+    return `hace ${min} min`;
+  }
+  if (min < 48 * 60) {
+    return `hace ${Math.round(min / 60)} h`;
+  }
+  return `hace ${Math.round(min / 1440)} días`;
+}
+
+function Copiable({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium">{etiqueta}</span>
+      <div className="flex items-center gap-2">
+        <code className="min-w-0 flex-1 rounded bg-muted px-2 py-1.5 text-xs break-all">{valor}</code>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={async () => {
+            await navigator.clipboard.writeText(valor);
+            setCopiado(true);
+            setTimeout(() => setCopiado(false), 1500);
+          }}
+        >
+          <Copy className="size-4" />
+          {copiado ? 'Copiado' : 'Copiar'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CuentaConAviso({ cuenta, urlAviso }: { cuenta: Cuenta; urlAviso: string }) {
+  const router = useRouter();
+  const [clave, setClave] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const conectado = !!cuenta.aviso_conectado_en;
+
+  const conectar = async () => {
+    if (conectado) {
+      // eslint-disable-next-line no-alert
+      if (!window.confirm('Se creará una clave nueva y el celular conectado antes dejará de enviar avisos. ¿Seguir?')) {
+        return;
+      }
+    }
+    setOcupado(true);
+    const r = await conectarCelularAction(cuenta.id);
+    setOcupado(false);
+    setError(r.error ?? null);
+    setClave(r.clave ?? null);
+    router.refresh();
+  };
+
+  const desconectar = async () => {
+    // eslint-disable-next-line no-alert
+    if (!window.confirm('El celular dejará de enviar avisos de esta cuenta. ¿Desconectar?')) {
+      return;
+    }
+    setOcupado(true);
+    const r = await desconectarCelularAction(cuenta.id);
+    setOcupado(false);
+    setError(r.error ?? null);
+    setClave(null);
+    router.refresh();
+  };
+
+  const cuerpo = '{"titulo": "[notification_title]", "texto": "[notification]"}';
+
+  return (
+    <li className="flex flex-col gap-3 rounded-md border px-3 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span>
+            <span className="font-medium">{nombreCuenta(cuenta)}</span>
+            {cuenta.titular && <span className="text-muted-foreground">{` · ${cuenta.titular}`}</span>}
+          </span>
+          {conectado
+            ? (
+                <span className="flex items-center gap-1 text-xs text-emerald-600">
+                  <BellRing className="size-3.5" />
+                  {`Avisos del celular activos · último aviso ${haceCuanto(cuenta.ultimo_aviso_en)}`}
+                </span>
+              )
+            : <span className="text-xs text-muted-foreground">Sin avisos en vivo: solo se ven los movimientos del extracto.</span>}
+        </div>
+        <Button type="button" size="sm" variant={conectado ? 'outline' : 'default'} onClick={conectar} disabled={ocupado}>
+          <Smartphone className="size-4" />
+          {conectado ? 'Nueva clave' : 'Conectar celular'}
+        </Button>
+        {conectado && <Button type="button" size="sm" variant="ghost" onClick={desconectar} disabled={ocupado}>Desconectar</Button>}
+      </div>
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+      {clave && (
+        <div className="flex flex-col gap-3 rounded-md bg-muted/40 p-3">
+          <p className="font-medium">Configura el celular Android donde está abierto este Nequi</p>
+          <p className="text-xs text-amber-600">Copia la clave ahora: no se vuelve a mostrar. Si la pierdes, crea una nueva.</p>
+          <Copiable etiqueta="Dirección (URL)" valor={urlAviso} />
+          <Copiable etiqueta="Clave (encabezado x-kuenta-clave)" valor={clave} />
+          <Copiable etiqueta="Cuerpo (JSON)" valor={cuerpo} />
+          <ol className="list-decimal space-y-1.5 pl-5 text-xs">
+            <li>
+              Instala
+              <strong>MacroDroid</strong>
+              {' '}
+              desde Play Store (la versión gratis alcanza).
+            </li>
+            <li>
+              Crea una macro.
+              {' '}
+              <strong>Disparador:</strong>
+              {' Notificaciones → Notificación recibida → app '}
+              <strong>Nequi</strong>
+              {' → «Cualquier contenido». Acepta el permiso de acceso a notificaciones.'}
+            </li>
+            <li>
+              <strong>Acción:</strong>
+              {' busca «HTTP Request» (Solicitud HTTP). Método '}
+              <strong>POST</strong>
+              {', pega la URL. En el cuerpo elige tipo '}
+              <strong>application/json</strong>
+              {' y pega el cuerpo. Si los textos entre corchetes no se reconocen, bórralos y elige con el botón de «texto mágico» el título y el texto de la notificación.'}
+            </li>
+            <li>
+              {'En los encabezados (headers) agrega el nombre '}
+              <code>x-kuenta-clave</code>
+              {' con la clave como valor.'}
+            </li>
+            <li>Guarda la macro y déjala activa.</li>
+            <li>En los ajustes de Android, quita la optimización de batería a MacroDroid para que no se cierre.</li>
+            <li>En Nequi, deja activadas las notificaciones de dinero recibido y que muestren el valor.</li>
+            <li>Haz una prueba: envía $1.000 a esta cuenta. Debe aparecer aquí y como aviso en caja en unos segundos.</li>
+          </ol>
+          <p className="text-xs text-muted-foreground">Solo se guardan los pagos que entran. Lo que sale de la cuenta y la publicidad de Nequi se ignoran.</p>
+        </div>
+      )}
+    </li>
   );
 }

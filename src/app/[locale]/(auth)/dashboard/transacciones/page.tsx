@@ -4,6 +4,7 @@ import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { createClient } from '@/libs/supabase/server';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
+import { getBaseUrl } from '@/utils/Helpers';
 import { formatearPesos } from '@/utils/Moneda';
 import { CuentasLocal, ImportarExtracto, TablaTransacciones } from './TransaccionesLocal';
 
@@ -66,7 +67,7 @@ export default async function TransaccionesPage({
   }
 
   const [{ data: cuentas }, { data: transacciones, error }, { data: cuadre }] = await Promise.all([
-    supabase.from('cuenta_bancaria').select('id, entidad, numero, titular, activa').eq('restaurante_id', seleccionado.id).order('id'),
+    supabase.from('cuenta_bancaria').select('id, entidad, numero, titular, activa, aviso_conectado_en, ultimo_aviso_en').eq('restaurante_id', seleccionado.id).order('id'),
     consulta,
     supabase.rpc('cuadre_nequi', { p_restaurante_id: seleccionado.id, p_desde: desde, p_hasta: hasta }),
   ]);
@@ -84,10 +85,10 @@ export default async function TransaccionesPage({
         <Card>
           <CardHeader>
             <CardTitle>Cuentas del local</CardTitle>
-            <CardDescription>Las cuentas a las que pagan los clientes. Los movimientos se cargan con el extracto que da cada banco o Nequi.</CardDescription>
+            <CardDescription>Las cuentas a las que pagan los clientes. Con el celular conectado, cada pago que llega aparece al instante; el extracto mensual lo confirma.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <CuentasLocal restauranteId={seleccionado.id} cuentas={(cuentas ?? []) as Cuenta[]} />
+            <CuentasLocal restauranteId={seleccionado.id} cuentas={(cuentas ?? []) as Cuenta[]} urlAviso={`${getBaseUrl()}/api/transacciones/aviso`} />
             {(cuentas ?? []).length > 0 && <ImportarExtracto restauranteId={seleccionado.id} cuentas={(cuentas ?? []) as Cuenta[]} />}
           </CardContent>
         </Card>

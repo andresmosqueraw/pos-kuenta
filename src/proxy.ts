@@ -13,7 +13,7 @@ const protectedRoute = new RegExp(`^${localePattern}/(?:dashboard|pos)(?:/|$)`);
 const authPage = new RegExp(`^${localePattern}/(?:sign-in|sign-up)(?:/|$)`);
 // API routes that must work without a session (auth callback from the email link,
 // Mercado Pago webhook, Vercel Cron with its own secret, XML of a DIAN document by its CUFE)
-const publicApiRoute = /^\/api\/(?:auth|mercadopago\/webhook|cron|documento-dian)(?:\/|$)/;
+const publicApiRoute = /^\/api\/(?:auth|mercadopago\/webhook|cron|documento-dian|transacciones\/aviso)(?:\/|$)/;
 
 function getLocalePrefix(pathname: string) {
   const match = pathname.match(new RegExp(`^/(${routing.locales.join('|')})(?:/|$)`));

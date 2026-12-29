@@ -74,3 +74,35 @@ export function saltosDeSaldo(movimientos: MovimientoLeido[]): number[] {
   }
   return malos;
 }
+
+/** Convierte "$15.000", "$ 1.234.567,50" o "15,000.00" en número. */
+export function leerPesos(texto: string): number | null {
+  const limpio = texto.replace(/[$\s]/g, '').replace(/COP/i, '');
+  if (!/\d/.test(limpio)) {
+    return null;
+  }
+  const decimal = limpio.match(/[.,](\d{1,2})$/);
+  const entero = (decimal ? limpio.slice(0, -decimal[0].length) : limpio).replace(/\D/g, '');
+  const valor = Number(`${entero || '0'}.${decimal?.[1] ?? '0'}`);
+  return Number.isFinite(valor) && valor > 0 ? valor : null;
+}
+
+export type AvisoLeido = { tipo: 'ingreso' | 'otro'; valor: number | null; contraparte: string | null };
+
+const ENTRADA = /te (?:envi[oó]|transfiri[oó]|pag[oó]|consign[oó]|lleg[oó])|recibiste|recibes|has recibido|te entr[oó]|lleg[oó] plata|abono/i;
+const SALIDA = /enviaste|pagaste|retiraste|compraste|transferiste|sacaste|debitamos|cobro|recargaste|tu pago (?:de|por)/i;
+
+/** Lee la notificación de Nequi (o de otro banco) que el celular reenvía. */
+export function leerAviso(titulo: string, texto: string): AvisoLeido {
+  const todo = `${titulo ?? ''} ${texto ?? ''}`.replace(/\s+/g, ' ').trim();
+  const monto = todo.match(/\$\s?\d[\d.,]*/);
+  const valor = monto ? leerPesos(monto[0]) : null;
+  if (!ENTRADA.test(todo) || (SALIDA.test(todo) && !/recibiste|te envi[oó]/i.test(todo))) {
+    return { tipo: 'otro', valor, contraparte: null };
+  }
+  const cuerpo = (texto ?? '').replace(/\s+/g, ' ').trim() || todo;
+  const nombre = (cuerpo.match(/([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*(?: [A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*){0,5}) te (?:envi|transfiri|pag|consign)/)
+    ?? cuerpo.match(/\bde:? ([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*(?: [A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.]*){0,5})/))?.[1];
+  const contraparte = nombre && !/^(?:Nequi|Bre-?B|Bancolombia|Daviplata|Recibiste|Te)$/i.test(nombre) ? nombre.trim() : null;
+  return { tipo: 'ingreso', valor, contraparte };
+}

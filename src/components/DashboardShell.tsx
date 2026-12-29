@@ -1,6 +1,7 @@
 import type { SeccionDashboard } from '@/components/app-sidebar';
 import type { RestauranteConRol } from '@/types/database';
 import { AppSidebar, tituloSeccion } from '@/components/app-sidebar';
+import { AvisosPago } from '@/components/AvisosPago';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { IdentificarPostHog } from '@/components/IdentificarPostHog';
 import { RestaurantUrlSync } from '@/components/RestaurantUrlSync';
@@ -44,6 +45,7 @@ export async function DashboardShell({
         <SidebarInset>
           <DashboardHeader titulo={tituloSeccion(seccion)} accion={accion} />
           {children}
+          {restauranteSeleccionado && <AvisosPago restauranteId={restauranteSeleccionado.id} />}
         </SidebarInset>
       </SidebarProvider>
     </RestaurantProvider>
