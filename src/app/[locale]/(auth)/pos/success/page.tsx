@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { useThermalPrinter } from '@/hooks/useThermalPrinter';
 import { precargarCompleta } from '@/utils/RutasPOS';
 import { useCart } from '../context/cart-context';
-import { olvidarPago, pagoDe } from '../datos/pago';
-import { claveCarrito, useDatosPOS } from '../datos/pos-store';
+import { alConfirmar, olvidarPago, pagoDe } from '../datos/pago';
+import { claveCarrito, guardarCarrito, leerCarrito, useDatosPOS } from '../datos/pos-store';
 
 type Restaurante = {
   id: number;
@@ -120,7 +120,30 @@ export default function SuccessPage() {
   }, [cart, router, urlMesas]);
 
   const handleBackToDashboard = () => {
-    if (estadoPago !== 'ok' && estadoPago !== 'desconocido') {
+    if (estadoPago === 'error') {
+      return;
+    }
+    if (estadoPago === 'registrando') {
+      // Se vuelve ya: la mesa se ve libre y el pedido se vacía cuando el servidor confirme
+      const antes = leerCarrito(clave)?.valor;
+      const pedido = mesaNombre || (mesaNumero ? `mesa ${mesaNumero}` : 'el pedido');
+      const esperando = alConfirmar(clave, {
+        siPago: () => {
+          void clearCart();
+          guardarCarrito(clave, { carritoId: null, items: [] });
+        },
+        siFallo: (error) => {
+          if (antes) {
+            guardarCarrito(clave, antes);
+          }
+          // eslint-disable-next-line no-alert
+          window.alert(`No se registró el pago de ${pedido}: ${error}\nEl pedido sigue abierto; vuelve a cobrarlo.`);
+        },
+      });
+      if (esperando && antes) {
+        guardarCarrito(clave, { ...antes, items: [] });
+      }
+      router.push(urlMesas);
       return;
     }
     olvidarPago(clave);
@@ -290,6 +313,19 @@ export default function SuccessPage() {
       </div>
 
       <div className="print-hidden mt-6 flex flex-col gap-3">
+        <Button onClick={handleBackToDashboard} disabled={estadoPago === 'error'} className="mx-auto h-14 w-[80mm] text-lg">
+          {segundos === null ? 'Volver a las mesas' : `Volviendo a las mesas en ${segundos}…`}
+        </Button>
+        {/* Siempre ocupa su lugar, para que los botones no salten cuando se confirma el pago */}
+        <button
+          type="button"
+          className={`mx-auto text-sm text-muted-foreground underline underline-offset-4 ${segundos === null ? 'invisible' : ''}`}
+          onClick={() => setSegundos(null)}
+          tabIndex={segundos === null ? -1 : 0}
+          aria-hidden={segundos === null}
+        >
+          Quedarme aquí
+        </button>
         <Button
           onClick={handlePrint}
           disabled={printing || estadoPago !== 'ok'}
@@ -344,14 +380,6 @@ export default function SuccessPage() {
           </div>
         )}
 
-        <Button onClick={handleBackToDashboard} disabled={estadoPago === 'registrando' || estadoPago === 'error'} className="mx-auto h-14 w-[80mm] text-lg">
-          {segundos === null ? 'Volver a las mesas' : `Volviendo a las mesas en ${segundos}…`}
-        </Button>
-        {segundos !== null && (
-          <button type="button" className="mx-auto text-sm text-muted-foreground underline underline-offset-4" onClick={() => setSegundos(null)}>
-            Quedarme aquí
-          </button>
-        )}
       </div>
     </div>
   );

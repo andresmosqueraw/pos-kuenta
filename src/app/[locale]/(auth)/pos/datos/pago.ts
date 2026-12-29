@@ -59,3 +59,27 @@ export function olvidarPago(clave: string) {
     actual = null;
   }
 }
+
+/**
+ * Para salir del recibo sin esperar la confirmación: lo que falta se hace por detrás
+ * cuando el servidor responda (vaciar el pedido si se pagó, o avisar si falló).
+ * El pedido no se toca antes: vaciarlo mientras se registra dejaría la venta sin productos.
+ */
+export function alConfirmar(
+  clave: string,
+  acciones: { siPago: () => void; siFallo: (error: string) => void },
+) {
+  const promesa = pagoDe(clave);
+  if (!promesa) {
+    return false;
+  }
+  void promesa.then((r) => {
+    olvidarPago(clave);
+    if (r.ok) {
+      acciones.siPago();
+    } else {
+      acciones.siFallo(r.error);
+    }
+  });
+  return true;
+}
