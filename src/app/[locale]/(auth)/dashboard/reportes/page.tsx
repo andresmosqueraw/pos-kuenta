@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Download, FileSpreadsheet } from 'lucide-react';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { DashboardShell } from '@/components/DashboardShell';
 import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-sele
 import { getReporteAnual } from '@/services/reportes.service';
 import { diaTrabajo } from '@/utils/DiaTrabajo';
 import { formatearPesos } from '@/utils/Moneda';
+import { QuedoEsteMes } from './QuedoEsteMes';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -27,9 +29,9 @@ function corto(valor: number) {
 export default async function ReportesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ restauranteId?: string; anio?: string }>;
+  searchParams: Promise<{ restauranteId?: string; anio?: string; mes?: string }>;
 }) {
-  const { restauranteId, anio: anioParam } = await searchParams;
+  const { restauranteId, anio: anioParam, mes: mesParam } = await searchParams;
   const { restaurantes, seleccionado } = await resolverLocalSeleccionado(restauranteId);
   if (!seleccionado) {
     return <SinAccesoLocal email={await getEmailActual()} />;
@@ -58,6 +60,8 @@ export default async function ReportesPage({
   const mesesConVentas = porMes.filter(m => m && Number(m.total) > 0).length;
   const mesPorDefecto = anio === anioActual ? hoy.slice(0, 7) : `${anio}-12`;
 
+  const mesResumen = mesParam && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(mesParam) && mesParam.startsWith(`${anio}-`) && mesParam <= hoy.slice(0, 7) ? mesParam : mesPorDefecto;
+
   return (
     <DashboardShell restaurantes={restaurantes} restauranteSeleccionado={seleccionado} seccion="reportes">
       <div className="flex flex-1 flex-col gap-6 p-6">
@@ -66,7 +70,7 @@ export default async function ReportesPage({
             <h1 className="text-2xl font-bold">
               Reportes
             </h1>
-            <p className="text-sm text-muted-foreground">Ventas por categoría y por mes. Las ventas anuladas no suman.</p>
+            <p className="text-sm text-muted-foreground">Lo que te quedó cada mes y las ventas por categoría. Las ventas anuladas no suman.</p>
           </div>
           <div className="flex items-center gap-2">
             <Button asChild variant="outline" size="icon" aria-label="Año anterior">
@@ -84,6 +88,12 @@ export default async function ReportesPage({
                 )}
           </div>
         </div>
+
+        {seleccionado.rol === 'admin' && (
+          <Suspense key={mesResumen} fallback={<Card className="py-6"><CardContent className="text-sm text-muted-foreground">Calculando cuánto te quedó…</CardContent></Card>}>
+            <QuedoEsteMes restauranteId={seleccionado.id} mes={mesResumen} hoy={hoy} />
+          </Suspense>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Card className="gap-2 py-4">

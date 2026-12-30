@@ -34,6 +34,7 @@ export async function getGastosEntre(restauranteId: number, desde: string, hasta
   const supabase = await createClient();
 
   // Supabase devuelve como mucho 1000 filas por consulta: un año puede tener varios miles de gastos
+  let incompleto = false;
   const leerGastos = async () => {
     const todos: GastoGuardado[] = [];
     for (let pagina = 0; ; pagina++) {
@@ -48,6 +49,7 @@ export async function getGastosEntre(restauranteId: number, desde: string, hasta
         .range(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA - 1);
       if (error) {
         console.error('❌ [getGastosEntre] gastos:', error);
+        incompleto = true;
         break;
       }
       todos.push(...(data as GastoGuardado[]));
@@ -75,5 +77,7 @@ export async function getGastosEntre(restauranteId: number, desde: string, hasta
   return {
     gastos: gastos.map(g => ({ ...g, monto: Number(g.monto), cantidad: g.cantidad === null ? null : Number(g.cantidad) })),
     cierres: (cierres.data ?? []) as CierreLibreta[],
+    /** Falló la lectura de los gastos: faltan filas y no se deben sumar como si fueran todas */
+    incompleto,
   };
 }
