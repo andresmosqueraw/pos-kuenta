@@ -1,6 +1,7 @@
 import { ArrowRight, Camera, Check, FileSpreadsheet } from 'lucide-react';
 import Link from 'next/link';
 import { formatearPesos } from '@/utils/Moneda';
+import { WhatsApp } from './WhatsApp';
 
 const VENTAS = [
   { dia: '01/12', metodo: 'Efectivo', total: 612_000 },
@@ -101,13 +102,16 @@ export function Portada() {
         <p className="mx-auto mt-6 max-w-xl text-lg text-pretty text-white/70">
           Kuenta es el punto de venta que tus clientes usan en la caja. Tú entras y descargas ventas, gastos y facturas ya ordenados, sin perseguir libretas.
         </p>
-        <Link
-          href="/sign-up"
-          className="mt-9 inline-flex items-center gap-3 rounded-xl bg-[#e78a53] px-6 py-3.5 font-semibold text-[#1b1310] transition-colors hover:bg-[#f09a66] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e78a53]"
-        >
-          Probar 14 días gratis
-          <ArrowRight className="size-5" />
-        </Link>
+        <div className="mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-7">
+          <Link
+            href="/sign-up"
+            className="inline-flex items-center gap-3 rounded-xl bg-[#e78a53] px-6 py-3.5 font-semibold text-[#1b1310] transition-colors hover:bg-[#f09a66] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e78a53]"
+          >
+            Probar 14 días gratis
+            <ArrowRight className="size-5" />
+          </Link>
+          <WhatsApp className="py-2 text-white/80 hover:text-white">Hablar por WhatsApp</WhatsApp>
+        </div>
       </div>
       <Collage />
       <p className="mt-8 text-center text-xs text-white/50">Los datos de estas imágenes son un ejemplo.</p>

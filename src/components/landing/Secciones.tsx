@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { formatearPesos } from '@/utils/Moneda';
 import { AHORRO_ANUAL, PLANES } from '@/utils/Planes';
+import { WhatsApp, WHATSAPP_VISIBLE } from './WhatsApp';
 
 const titulo = 'text-3xl font-semibold tracking-tight text-balance text-white md:text-4xl';
 
@@ -160,6 +161,10 @@ export function Preguntas() {
               <p className="pb-6 text-white/70">{r}</p>
             </details>
           ))}
+        </div>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-white/[0.06] p-6">
+          <p className="text-lg text-white">¿Tienes otra pregunta? Escríbeme.</p>
+          <WhatsApp className="rounded-xl bg-white px-5 py-3 text-[#1b1310] hover:bg-white/85">{WHATSAPP_VISIBLE}</WhatsApp>
         </div>
       </div>
     </section>

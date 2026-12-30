@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/landing/Logo';
 import { Portada } from '@/components/landing/Portada';
 import { ComoFunciona, ExcelDelMes, ParaElDueno, Precios, Preguntas } from '@/components/landing/Secciones';
+import { WhatsApp, WHATSAPP_VISIBLE } from '@/components/landing/WhatsApp';
 
 const title = 'Kuenta: el mes de cada restaurante, en un solo Excel';
 const description = 'Punto de venta para restaurantes que le entrega a la contadora ventas, gastos y facturas ya ordenados. 14 días gratis.';
@@ -49,6 +50,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
           <Logo />
           <p className="text-sm text-white/60">Punto de venta para restaurantes en Colombia</p>
+          <WhatsApp className="text-sm text-white/80 hover:text-white">{WHATSAPP_VISIBLE}</WhatsApp>
         </div>
       </footer>
     </div>
