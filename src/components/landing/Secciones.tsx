@@ -2,12 +2,12 @@ import { Check, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { formatearPesos } from '@/utils/Moneda';
 import { AHORRO_ANUAL, PLANES } from '@/utils/Planes';
-import { WhatsApp, WHATSAPP_VISIBLE } from './WhatsApp';
+import { MENSAJE_MENU, WhatsApp, WHATSAPP_VISIBLE } from './WhatsApp';
 
 const titulo = 'text-3xl font-semibold tracking-tight text-balance text-white md:text-4xl';
 
 const PASOS = [
-  { titulo: 'Tu cliente crea su local', texto: 'Monta su menú y sus mesas, y empieza a vender desde el celular, la tableta o el computador.' },
+  { titulo: 'Montamos el local de tu cliente', texto: 'Él crea su cuenta y manda una foto del menú. Le dejamos los platos y las mesas listos, gratis, para que empiece a vender.' },
   { titulo: 'Te da acceso con tu correo', texto: 'Ves todos los locales que llevas en una sola cuenta y cambias de uno a otro.' },
   { titulo: 'Descargas el mes', texto: 'Eliges el mes, bajas el Excel y trabajas con datos que ya están clasificados.' },
 ];
@@ -42,6 +42,10 @@ const PREGUNTAS = [
     r: 'No hay una conexión directa. Descargas un Excel con un comprobante de débitos y créditos, y cambias las cuentas del PUC para que coincidan con las tuyas.',
   },
   {
+    p: '¿Quién monta el menú?',
+    r: 'Nosotros, gratis. El dueño crea su cuenta, manda el menú por WhatsApp y le dejamos los platos, los precios y las mesas listos. Después puede cambiarlos cuando quiera.',
+  },
+  {
     p: '¿Hay que instalar algo?',
     r: 'No. Se abre en el navegador del celular, la tableta o el computador, y necesita internet.',
   },
@@ -65,6 +69,7 @@ export function ComoFunciona() {
             </li>
           ))}
         </ol>
+        <WhatsApp mensaje={MENSAJE_MENU} className="mt-10 rounded-xl bg-white px-5 py-3 text-[#1b1310] hover:bg-white/85">Mandar el menú por WhatsApp</WhatsApp>
       </div>
     </section>
   );
