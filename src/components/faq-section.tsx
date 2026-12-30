@@ -20,7 +20,7 @@ export function FAQSection() {
     {
       question: '¿Puedo gestionar múltiples negocios de mis clientes desde un solo lugar?',
       answer:
-        'Absolutamente. El plan Profesional y Empresarial te permite gestionar múltiples negocios desde un panel centralizado. Como contador, puedes acceder a todos los negocios de tus clientes, generar reportes consolidados y tener control total de la información contable.',
+        'Sí. Si el dueño te da acceso a su local, lo ves en tu misma cuenta junto a los demás y puedes cambiar de uno a otro. De cada local descargas el Excel del mes. Cada local paga su propia suscripción.',
     },
     {
       question: '¿Los reportes son compatibles con sistemas contables?',
@@ -30,12 +30,12 @@ export function FAQSection() {
     {
       question: '¿Qué pasa si mi cliente necesita ayuda con el sistema?',
       answer:
-        'Ofrecemos soporte técnico completo. En el plan Profesional incluye soporte prioritario, y en el plan Empresarial incluye soporte 24/7 y capacitación. También puedes acceder a documentación completa y videos tutoriales para ayudar a tus clientes.',
+        'El soporte está incluido en el precio, tanto si paga cada mes como si paga el año completo.',
     },
     {
       question: '¿Cómo puedo recomendar este sistema a mis clientes?',
       answer:
-        'Como contador, puedes crear cuentas para tus clientes y gestionarlas desde tu panel. Ofrecemos planes especiales para contadores con descuentos y herramientas adicionales. También puedes contactar a nuestro equipo de ventas para planes personalizados según tus necesidades.',
+        'Tu cliente crea su cuenta y la prueba 14 días gratis. Después elige pagar cada mes o el año completo.',
     },
   ];
 

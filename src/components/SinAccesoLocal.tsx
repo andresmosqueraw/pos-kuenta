@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { SignOutButton } from '@/components/SignOutButton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
-import { formatearPesos } from '@/utils/Moneda';
+import { textoPrecios } from '@/utils/Planes';
 
 export function SinAccesoLocal({ email }: { email?: string }) {
   return (
@@ -17,9 +16,9 @@ export function SinAccesoLocal({ email }: { email?: string }) {
             Crea tu restaurante en Kuenta y empieza a vender hoy: mesas, domicilios, caja y tu menú.
             Los primeros 14 días son gratis; después cuesta
             {' '}
-            {formatearPesos(PRECIO_MENSUAL_LOCAL)}
+            {textoPrecios()}
             {' '}
-            al mes por local.
+            por local.
           </p>
           <Button asChild>
             <Link href="/dashboard/locales/nuevo">Crear mi local</Link>

@@ -42,6 +42,9 @@ export async function sincronizarPreapproval(preapprovalId: string) {
   if (estado !== 'pendiente') {
     cambios.estado = estado;
   }
+  if (estado === 'activa' && pre.auto_recurring?.transaction_amount) {
+    cambios.precio = pre.auto_recurring.transaction_amount;
+  }
   if (estado === 'activa' && pre.next_payment_date) {
     const hasta = new Date(Date.parse(pre.next_payment_date) + GRACIA_MS).toISOString();
     // Nunca acortar el periodo ya pagado
@@ -57,7 +60,7 @@ export async function sincronizarPreapproval(preapprovalId: string) {
   return restauranteId;
 }
 
-/** Cobro mensual de una suscripción (authorized_payment) → su preapproval */
+/** Cobro (mensual o anual) de una suscripción (authorized_payment) → su preapproval */
 export async function preapprovalDeCobro(authorizedPaymentId: string): Promise<string | null> {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN;
   const res = await fetch(`https://api.mercadopago.com/authorized_payments/${encodeURIComponent(authorizedPaymentId)}`, {

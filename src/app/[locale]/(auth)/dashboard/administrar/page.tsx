@@ -6,11 +6,11 @@ import { SinAccesoLocal } from '@/components/SinAccesoLocal';
 import { SuscripcionBanner } from '@/components/SuscripcionBanner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { estadoFacturacion } from '@/libs/facturacion';
-import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
 import { getEmailActual, resolverLocalSeleccionado } from '@/services/local-seleccionado';
 import { sincronizarPreapproval } from '@/services/suscripcion-mp.service';
 import { getResumenSuscripcion } from '@/services/suscripcion.service';
 import { formatearFechaHora, formatearPesos } from '@/utils/Moneda';
+import { PLANES, textoPrecios } from '@/utils/Planes';
 import {
   ActivarSuscripcionForm,
   DatosLocalForm,
@@ -25,7 +25,8 @@ function EstadoSuscripcion({ resumen, local, email }: { resumen: ResumenSuscripc
 
   let estado: string;
   if (s.estado === 'activa') {
-    estado = 'Activa: Mercado Pago cobra cada mes automáticamente.';
+    const cada = Number(s.precio) === PLANES.anual.precio ? 'cada año' : 'cada mes';
+    estado = `Activa: Mercado Pago cobra ${formatearPesos(s.precio)} ${cada} automáticamente.`;
   } else if (resumen.enPrueba) {
     estado = `Prueba gratis: te quedan ${resumen.diasPrueba} ${resumen.diasPrueba === 1 ? 'día' : 'días'} (hasta ${formatearFechaHora(s.prueba_hasta)}).`;
   } else if (resumen.activo) {
@@ -43,9 +44,7 @@ function EstadoSuscripcion({ resumen, local, email }: { resumen: ResumenSuscripc
         <ActivarSuscripcionForm
           restauranteId={local.id}
           email={email}
-          texto={resumen.enPrueba
-            ? `Dejar pago listo (cobra ${formatearPesos(PRECIO_MENSUAL_LOCAL)} al terminar la prueba)`
-            : `Pagar ${formatearPesos(PRECIO_MENSUAL_LOCAL)} al mes con Mercado Pago`}
+          enPrueba={resumen.enPrueba}
         />
       )}
       {s.estado === 'activa' && (
@@ -157,9 +156,7 @@ export default async function AdministrarPage({
             <CardHeader>
               <CardTitle>Suscripción</CardTitle>
               <CardDescription>
-                {formatearPesos(PRECIO_MENSUAL_LOCAL)}
-                {' '}
-                al mes por local, con Mercado Pago.
+                {`${textoPrecios()} por local, con Mercado Pago.`}
               </CardDescription>
             </CardHeader>
             <CardContent>

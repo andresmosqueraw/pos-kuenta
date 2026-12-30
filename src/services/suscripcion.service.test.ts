@@ -8,7 +8,7 @@ const base: Suscripcion = {
   restaurante_id: 4,
   user_id: 'u',
   estado: 'prueba',
-  precio: 49900,
+  precio: 100000,
   prueba_hasta: null,
   vigente_hasta: null,
   mp_preapproval_id: null,

@@ -1,12 +1,15 @@
 'use client';
 
 import type { AdminState } from './actions';
+import type { PlanLocal } from '@/utils/Planes';
 import { Trash2 } from 'lucide-react';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatearPesos } from '@/utils/Moneda';
+import { AHORRO_ANUAL, PLANES } from '@/utils/Planes';
 import {
   activarSuscripcionAction,
   actualizarLocalAction,
@@ -29,17 +32,31 @@ function Mensaje({ state }: { state: AdminState }) {
   return null;
 }
 
-export function ActivarSuscripcionForm({ restauranteId, email, texto }: { restauranteId: number; email?: string; texto: string }) {
+export function ActivarSuscripcionForm({ restauranteId, email, enPrueba }: { restauranteId: number; email?: string; enPrueba: boolean }) {
   const [state, action, pending] = useActionState(activarSuscripcionAction, inicial);
+  const [plan, setPlan] = useState<PlanLocal>('anual');
+  const precio = `${formatearPesos(PLANES[plan].precio)} ${PLANES[plan].cada}`;
   return (
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="restauranteId" value={restauranteId} />
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="mb-2 text-sm font-medium">¿Cómo quieres pagar?</legend>
+        {(['anual', 'mensual'] as const).map(p => (
+          <div key={p} className="flex items-start gap-2 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-primary/5">
+            <input id={`plan-${p}`} type="radio" name="plan" value={p} checked={plan === p} onChange={() => setPlan(p)} className="mt-1" />
+            <label htmlFor={`plan-${p}`} className="flex-1 cursor-pointer">
+              <span className="block font-medium">{`${formatearPesos(PLANES[p].precio)} ${PLANES[p].cada}`}</span>
+              <span className="text-muted-foreground">{p === 'anual' ? `Ahorras ${formatearPesos(AHORRO_ANUAL)} al año` : 'Se cobra cada mes'}</span>
+            </label>
+          </div>
+        ))}
+      </fieldset>
       <div className="flex flex-col gap-2">
         <Label htmlFor="payerEmail">Correo de tu cuenta de Mercado Pago</Label>
         <Input id="payerEmail" name="payerEmail" type="email" defaultValue={email} required autoComplete="email" />
       </div>
       <Mensaje state={state} />
-      <Button type="submit" disabled={pending}>{pending ? 'Abriendo Mercado Pago…' : texto}</Button>
+      <Button type="submit" disabled={pending}>{pending ? 'Abriendo Mercado Pago…' : enPrueba ? `Dejar pago listo (cobra ${precio} al terminar la prueba)` : `Pagar ${precio} con Mercado Pago`}</Button>
     </form>
   );
 }

@@ -6,7 +6,7 @@ import { preapprovalDeCobro, sincronizarPreapproval } from '@/services/suscripci
 /**
  * Notificaciones (webhooks) de Mercado Pago para las suscripciones.
  * Eventos: subscription_preapproval (alta, pausa, cancelación) y
- * subscription_authorized_payment (cada cobro mensual).
+ * subscription_authorized_payment (cada cobro mensual o anual).
  */
 export async function POST(request: NextRequest) {
   const url = request.nextUrl;

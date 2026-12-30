@@ -1,9 +1,9 @@
+import type { PlanLocal } from '@/utils/Planes';
 import { Buffer } from 'node:buffer';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { PLANES } from '@/utils/Planes';
 
 const API = 'https://api.mercadopago.com';
-
-export const PRECIO_MENSUAL_LOCAL = 49900;
 
 export type PreapprovalMP = {
   id: string;
@@ -12,6 +12,7 @@ export type PreapprovalMP = {
   init_point?: string;
   next_payment_date?: string | null;
   payer_email?: string | null;
+  auto_recurring?: { transaction_amount?: number | null } | null;
 };
 
 function accessToken() {
@@ -45,7 +46,7 @@ async function llamarMP<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * Crea una suscripción mensual sin plan, con pago pendiente: Mercado Pago
+ * Crea una suscripción mensual o anual sin plan de Mercado Pago, con pago pendiente: Mercado Pago
  * devuelve init_point, a donde se envía al cliente para que elija cómo pagar.
  * Si el local está en prueba, el primer cobro se hace cuando termina la prueba.
  */
@@ -53,19 +54,22 @@ export async function crearSuscripcionMP({
   restauranteId,
   nombreLocal,
   payerEmail,
+  plan,
   inicioCobro,
   backUrl,
 }: {
   restauranteId: number;
   nombreLocal: string;
   payerEmail: string;
+  plan: PlanLocal;
   inicioCobro?: Date;
   backUrl: string;
 }) {
   const autoRecurring: Record<string, unknown> = {
-    frequency: 1,
+    // Mercado Pago no tiene frecuencia en años: el plan anual son 12 meses
+    frequency: PLANES[plan].meses,
     frequency_type: 'months',
-    transaction_amount: PRECIO_MENSUAL_LOCAL,
+    transaction_amount: PLANES[plan].precio,
     currency_id: 'COP',
   };
   if (inicioCobro && inicioCobro.getTime() > Date.now() + 60_000) {
@@ -75,7 +79,7 @@ export async function crearSuscripcionMP({
   return llamarMP<PreapprovalMP>('/preapproval', {
     method: 'POST',
     body: JSON.stringify({
-      reason: `Kuenta POS · ${nombreLocal}`.slice(0, 120),
+      reason: `Kuenta POS (${plan}) · ${nombreLocal}`.slice(0, 120),
       external_reference: `local-${restauranteId}`,
       payer_email: payerEmail,
       auto_recurring: autoRecurring,

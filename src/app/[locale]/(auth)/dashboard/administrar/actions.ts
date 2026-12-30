@@ -10,6 +10,7 @@ import { getRestaurantesPermitidos } from '@/services/acceso.service';
 import { mensajeErrorCaja } from '@/services/caja.service';
 import { getSuscripcion } from '@/services/suscripcion.service';
 import { parsearPesos } from '@/utils/Moneda';
+import { esPlan } from '@/utils/Planes';
 
 export type AdminState = { error?: string; ok?: string };
 
@@ -89,12 +90,17 @@ export async function cambiarImagenProductoAction(restauranteId: number, product
 export async function activarSuscripcionAction(_prev: AdminState, f: FormData): Promise<AdminState> {
   const restauranteId = id(f.get('restauranteId'));
   const payerEmail = texto(f.get('payerEmail')).toLowerCase();
+  const plan = f.get('plan');
 
   if (!mercadoPagoConfigurado()) {
     return { error: 'Los pagos todavía no están configurados. Escríbenos para activar tu local.' };
   }
   if (!/^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/.test(payerEmail)) {
     return { error: 'Escribe el correo de tu cuenta de Mercado Pago.' };
+  }
+
+  if (!esPlan(plan)) {
+    return { error: 'Elige si quieres pagar cada mes o cada año.' };
   }
 
   const local = (await getRestaurantesPermitidos()).find(r => r.id === restauranteId);
@@ -119,6 +125,7 @@ export async function activarSuscripcionAction(_prev: AdminState, f: FormData): 
       restauranteId: local.id,
       nombreLocal: local.nombre,
       payerEmail,
+      plan,
       inicioCobro: suscripcion.prueba_hasta ? new Date(suscripcion.prueba_hasta) : undefined,
       backUrl: `${origen}/dashboard/administrar?restauranteId=${local.id}&mp=1`,
     });

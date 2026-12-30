@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PRECIO_MENSUAL_LOCAL } from '@/libs/MercadoPago';
 import { createClient, getClaimsActuales } from '@/libs/supabase/server';
 import { getRestaurantesPermitidos } from '@/services/acceso.service';
-import { formatearPesos } from '@/utils/Moneda';
+import { textoPrecios } from '@/utils/Planes';
 import { CrearLocalForm } from './CrearLocalForm';
 
 export default async function NuevoLocalPage() {
@@ -25,8 +24,8 @@ export default async function NuevoLocalPage() {
           <CardTitle>Crea tu local</CardTitle>
           <CardDescription>
             {conPrueba
-              ? `Pruébalo gratis 14 días. Después cuesta ${formatearPesos(PRECIO_MENSUAL_LOCAL)} al mes por local y puedes cancelar cuando quieras.`
-              : `Cada local nuevo cuesta ${formatearPesos(PRECIO_MENSUAL_LOCAL)} al mes. Lo activas con Mercado Pago después de crearlo.`}
+              ? `Pruébalo gratis 14 días. Después cuesta ${textoPrecios()} por local y puedes cancelar cuando quieras.`
+              : `Cada local nuevo cuesta ${textoPrecios()}. Lo activas con Mercado Pago después de crearlo.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
