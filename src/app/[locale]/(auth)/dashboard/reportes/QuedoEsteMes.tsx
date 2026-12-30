@@ -32,6 +32,8 @@ export async function QuedoEsteMes({ restauranteId, mes, hoy }: { restauranteId:
   const enlace = (dia: string) => `/dashboard/reportes?restauranteId=${restauranteId}&anio=${dia.slice(0, 4)}&mes=${dia.slice(0, 7)}`;
   const enlaceGastos = `/dashboard/gastos?restauranteId=${restauranteId}&mes=${mes}`;
   const r = ventas && !incompleto ? calcularResumenMes(ventas, gastos) : null;
+  // Con días de gastos sin sus ventas, la resta da una pérdida que no existió: se avisa en vez de mostrarla
+  const faltanVentas = r ? r.diasSinVentas >= DIAS_AVISO : false;
   const sinDatos = r && r.vendido === 0 && r.gastos === 0 && r.personales === 0;
 
   return (
@@ -59,7 +61,7 @@ export async function QuedoEsteMes({ restauranteId, mes, hoy }: { restauranteId:
           <>
             {r.vendido === 0
               ? <Aviso>Hay gastos, pero ninguna venta en la app este mes: no se puede calcular cuánto te quedó.</Aviso>
-              : r.gastos > 0 && (
+              : r.gastos > 0 && !faltanVentas && (
                 <p className={`text-4xl font-bold tabular-nums ${r.quedo < 0 ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
                   {formatearPesos(r.quedo)}
                 </p>
@@ -87,14 +89,14 @@ export async function QuedoEsteMes({ restauranteId, mes, hoy }: { restauranteId:
                 <Link href={enlaceGastos} className="font-medium underline underline-offset-4">Anotar gastos</Link>
               </Aviso>
             )}
-            {r.vendido > 0 && r.gastos > 0 && r.diasSinGastos >= DIAS_AVISO && (
+            {r.vendido > 0 && r.gastos > 0 && !faltanVentas && r.diasSinGastos >= DIAS_AVISO && (
               <Aviso>
                 {`Hay ${r.diasSinGastos} días con ventas y sin gastos anotados: puede que te haya quedado menos. `}
                 <Link href={enlaceGastos} className="font-medium underline underline-offset-4">Revisar gastos</Link>
               </Aviso>
             )}
-            {r.vendido > 0 && r.diasSinVentas >= DIAS_AVISO && (
-              <Aviso>{`Hay ${r.diasSinVentas} días con gastos y sin ventas en la app: puede que te haya quedado más.`}</Aviso>
+            {r.vendido > 0 && faltanVentas && (
+              <Aviso>{`Todavía no se puede calcular cuánto te quedó: hay ${r.diasSinVentas} días con gastos y sin ventas en la app.`}</Aviso>
             )}
             <p className="text-xs text-muted-foreground">
               Ventas menos los gastos anotados. No descuenta los impuestos por pagar ni lo que falte por anotar.
